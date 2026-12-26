@@ -50,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    header("Location: requests.php");
+    header("Location: dashboard.php");
     exit();
 }
 
@@ -270,11 +270,21 @@ while ($row = $result->fetch_assoc()) {
 <body>
 
 <div class="nav-bar">
-
-    <div style="font-size:1.2rem;font-weight:bold;">
-        🐾 Stray Paw Admin
-    </div>
-
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+    .nav-bar, .view-btn { background: #0b6b4f; }
+    h2 { color: #0b6b4f; }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: bold; }
+    .brand i.fa-solid {
+        width: 42px; height: 42px; border-radius: 12px;
+        background: #e3f1ea; color: #0b6b4f;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 20px;
+    }
+</style>
+<div class="brand">
+    <i class="fa-solid fa-paw"></i> Stray Paw Admin
+</div>
     <div>
         <a href="reports.php">Dashboard</a>
 
@@ -635,6 +645,25 @@ while ($row = $result->fetch_assoc()) {
     </div>
 
 </div>
+<script>
+document.querySelectorAll("table tr").forEach(function (row) {
+    const match = row.cells[0]?.textContent.trim().match(/^#(\d+)$/);
+    if (!match) return;
+
+    row.style.cursor = "pointer";
+    row.addEventListener("click", function (event) {
+        const control = event.target.closest("a, button, select, input, textarea, label");
+        const isViewButton = control && /View (Photo|Video)/.test(control.textContent);
+
+        // Leave the other buttons working as before
+        if (control && !isViewButton) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        window.location.href = "request_details.php?id=" + match[1];
+    }, true);
+});
+</script>
 
 </body>
 </html>

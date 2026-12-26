@@ -35,6 +35,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $image_name = "";
         $video_name = "";
 
+        // Photo upload
         if (
             isset($_FILES["photo"]) &&
             $_FILES["photo"]["error"] === UPLOAD_ERR_OK
@@ -61,6 +62,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
         }
 
+        // Video upload
         if (
             empty($message) &&
             isset($_FILES["video"]) &&
@@ -88,6 +90,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
         }
 
+        // Insert rescue request
         if (empty($message)) {
 
             $sql = "
@@ -247,14 +250,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             padding: 13px;
             border: none;
             border-radius: 7px;
-            background: #2563eb;
+            background: #0b6b4f;
             color: white;
             font-size: 16px;
             cursor: pointer;
         }
 
         button:hover {
-            background: #1d4ed8;
+            background: #07553f;
+        }
+
+        button:disabled {
+            background: #999;
+            cursor: not-allowed;
         }
 
         .message {
@@ -272,6 +280,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             font-size: 13px;
             color: #666;
             margin-top: 5px;
+        }
+
+        .location-btn {
+            margin-top: 10px;
+            background: #0b6b4f;
+        }
+
+        .location-btn:hover {
+            background: #07553f;
+        }
+
+        .location-status {
+            font-size: 13px;
+            color: #666;
+            margin-top: 8px;
         }
 
     </style>
@@ -303,6 +326,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             enctype="multipart/form-data"
         >
 
+            <!-- Animal Type -->
+
             <div class="form-group">
 
                 <label>
@@ -311,25 +336,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 <select name="animal_type" required>
 
-                    <option value="">
-                        Select animal
-                    </option>
+                    <option value="">Select animal</option>
 
-                    <option value="Dog">
-                        Dog
-                    </option>
+                    <option value="Dog">Dog</option>
 
-                    <option value="Cat">
-                        Cat
-                    </option>
+                    <option value="Cat">Cat</option>
 
-                    <option value="Other">
-                        Other
-                    </option>
+                    <option value="Other">Other</option>
 
                 </select>
 
             </div>
+
+            <!-- Animal Condition -->
 
             <div class="form-group">
 
@@ -339,37 +358,25 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 <select name="condition_type" required>
 
-                    <option value="">
-                        Select condition
-                    </option>
+                    <option value="">Select condition</option>
 
-                    <option value="Injured">
-                        Injured
-                    </option>
+                    <option value="Injured">Injured</option>
 
-                    <option value="Sick">
-                        Sick
-                    </option>
+                    <option value="Sick">Sick</option>
 
-                    <option value="Abandoned">
-                        Abandoned
-                    </option>
+                    <option value="Abandoned">Abandoned</option>
 
-                    <option value="Trapped">
-                        Trapped
-                    </option>
+                    <option value="Trapped">Trapped</option>
 
-                    <option value="Homeless">
-                        Homeless
-                    </option>
+                    <option value="Homeless">Homeless</option>
 
-                    <option value="Other">
-                        Other
-                    </option>
+                    <option value="Other">Other</option>
 
                 </select>
 
             </div>
+
+            <!-- Description -->
 
             <div class="form-group">
 
@@ -385,6 +392,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             </div>
 
+            <!-- Automatically Detected Location -->
+
             <div class="form-group">
 
                 <label>
@@ -394,11 +403,27 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 <input
                     type="text"
                     name="location"
-                    placeholder="Where is the animal located?"
+                    id="location"
+                    placeholder="Detecting your location..."
                     required
+                    readonly
                 >
 
+                <button
+                    type="button"
+                    id="detectLocation"
+                    class="location-btn"
+                >
+                    📍 Detect My Location
+                </button>
+
+                <div class="location-status" id="locationMessage">
+                    Please allow location access in your browser.
+                </div>
+
             </div>
+
+            <!-- Emergency -->
 
             <div class="form-group">
 
@@ -431,6 +456,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             </div>
 
+            <!-- Photo Upload -->
+
             <div class="form-group">
 
                 <label>
@@ -448,6 +475,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 </div>
 
             </div>
+
+            <!-- Video Upload -->
 
             <div class="form-group">
 
@@ -477,7 +506,129 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 </div>
 
+<!-- Automatic Location Detection -->
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const locationInput = document.getElementById("location");
+    const locationMessage = document.getElementById("locationMessage");
+    const detectButton = document.getElementById("detectLocation");
+
+    function detectLocation() {
+
+        if (!navigator.geolocation) {
+
+            locationMessage.textContent =
+                "Geolocation is not supported by your browser.";
+
+            return;
+        }
+
+        locationMessage.textContent =
+            "Detecting your current location...";
+
+        detectButton.disabled = true;
+
+        navigator.geolocation.getCurrentPosition(
+
+            async function (position) {
+
+                const latitude = position.coords.latitude;
+                const longitude = position.coords.longitude;
+
+                try {
+
+                    const response = await fetch(
+                        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
+                    );
+
+                    if (!response.ok) {
+                        throw new Error("Location lookup failed");
+                    }
+
+                    const data = await response.json();
+
+                    if (data && data.address) {
+
+                        const address = data.address;
+
+                        const parts = [
+                            address.road,
+                            address.suburb || address.neighbourhood,
+                            address.city || address.town || address.village,
+                            address.state,
+                            address.country
+                        ].filter(Boolean);
+
+                        locationInput.value =
+                            parts.length > 0
+                                ? [...new Set(parts)].join(", ")
+                                : data.display_name;
+
+                        locationMessage.textContent =
+                            "✓ Your location has been detected successfully.";
+
+                    } else {
+
+                        locationMessage.textContent =
+                            "Unable to find the address. Please try again.";
+                    }
+
+                } catch (error) {
+
+                    locationMessage.textContent =
+                        "Unable to detect address. Please try again.";
+                }
+
+                detectButton.disabled = false;
+            },
+
+            function (error) {
+
+                if (error.code === error.PERMISSION_DENIED) {
+
+                    locationMessage.textContent =
+                        "Location permission denied. Please allow location access.";
+
+                } else if (error.code === error.POSITION_UNAVAILABLE) {
+
+                    locationMessage.textContent =
+                        "Your current location is unavailable.";
+
+                } else if (error.code === error.TIMEOUT) {
+
+                    locationMessage.textContent =
+                        "Location request timed out. Please try again.";
+
+                } else {
+
+                    locationMessage.textContent =
+                        "Unable to detect your location.";
+                }
+
+                detectButton.disabled = false;
+            },
+
+            {
+                enableHighAccuracy: true,
+                timeout: 15000,
+                maximumAge: 0
+            }
+        );
+    }
+
+    // Automatically detect location when page opens
+    detectLocation();
+
+    // Detect location again when button is clicked
+    detectButton.addEventListener("click", detectLocation);
+
+});
+
+</script>
+
 </body>
 
 </html>
-
