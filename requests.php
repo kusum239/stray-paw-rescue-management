@@ -4,7 +4,7 @@
 require_once "includes/auth.php";
 require_once "config/db.php";
 
-$user_id = $_SESSION["user_id"];
+$user_id = (int) $_SESSION["user_id"];
 
 $stmt = $conn->prepare("
     SELECT
@@ -34,15 +34,11 @@ $requests = $stmt->get_result();
 <head>
 
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>My Requests | Stray Paw</title>
 
-    <link rel="stylesheet" href="assets/css/style.css">
-
     <link rel="preconnect" href="https://fonts.googleapis.com">
-
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
     <link
@@ -55,189 +51,505 @@ $requests = $stmt->get_result();
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
     >
 
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Poppins', sans-serif;
+            background: #faf9f7;
+            color: #30262d;
+        }
+
+        /* Navigation Header */
+
+        .site-header {
+            background: #ffffff;
+            padding: 15px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.07);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .site-logo {
+            color: #0b6b4f;
+            font-size: 23px;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .site-nav {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        .site-nav a {
+            text-decoration: none;
+            color: #444;
+            font-size: 14px;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        .site-nav a:hover,
+        .site-nav a.active {
+            color: #0b6b4f;
+        }
+
+        .site-nav a.active {
+            border-bottom: 2px solid #0b6b4f;
+            padding-bottom: 5px;
+        }
+
+        .site-nav .logout-link {
+            color: #a95d5a;
+        }
+
+        .site-nav .logout-link:hover {
+            color: #07553f;
+        }
+
+        /* Main Container */
+
+        .container {
+            width: 90%;
+            max-width: 1150px;
+            margin: 40px auto;
+        }
+
+        /* Page Header */
+
+        .requests-page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .requests-page-header h1 {
+            margin: 0 0 8px;
+            font-size: 30px;
+            color: #07553f;
+        }
+
+        .requests-page-header p {
+            margin: 0;
+            color: #918487;
+            font-size: 14px;
+        }
+
+        /* Buttons */
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 18px;
+            border-radius: 8px;
+            background: #0b6b4f;
+            color: white;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        .btn:hover {
+            background: #07553f;
+        }
+
+        /* Requests List */
+
+        .requests-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .request-card {
+            background: #ffffff;
+            border: 1px solid #e9e2de;
+            border-radius: 15px;
+            padding: 24px;
+            box-shadow: 0 6px 20px rgba(30, 60, 45, 0.05);
+        }
+
+        .request-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 18px;
+            border-bottom: 1px solid #edf0ec;
+        }
+
+        .request-id {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .request-id span {
+            font-size: 12px;
+            color: #918487;
+        }
+
+        .request-id strong {
+            font-size: 17px;
+            color: #07553f;
+        }
+
+        /* Request Content */
+
+        .request-card-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 30px;
+            padding: 22px 0;
+        }
+
+        .request-animal {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            min-width: 220px;
+        }
+
+        .request-animal h3 {
+            margin: 0 0 4px;
+            color: #07553f;
+            font-size: 18px;
+        }
+
+        .request-animal p {
+            margin: 0;
+            color: #918487;
+            font-size: 13px;
+        }
+
+        .animal-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #e3f1ea;
+            color: #0b6b4f;
+            font-size: 21px;
+            flex-shrink: 0;
+        }
+
+        /* Request Information */
+
+        .request-info {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(180px, 1fr));
+            gap: 12px 30px;
+            flex: 1;
+        }
+
+        .request-info div {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: #655b56;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        .request-info i {
+            width: 17px;
+            color: #0b6b4f;
+            flex-shrink: 0;
+        }
+
+        /* Status Badges */
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 12px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .status-badge.pending {
+            background: #fbf0da;
+            color: #b4863c;
+        }
+
+        .status-badge.rescued,
+        .status-badge.completed {
+            background: #e5f0e5;
+            color: #63845d;
+        }
+
+        .status-badge.assigned {
+            background: #e3f1ea;
+            color: #0b6b4f;
+        }
+
+        .status-badge.in-progress {
+            background: #f8e9df;
+            color: #b66b46;
+        }
+
+        .status-badge.rejected {
+            background: #f8e1df;
+            color: #a95d5a;
+        }
+
+        /* Request Actions */
+
+        .request-card-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding-top: 18px;
+            border-top: 1px solid #edf0ec;
+        }
+
+        .view-btn,
+        .delete-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 9px 15px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.2s ease;
+        }
+
+        .view-btn {
+            background: #e3f1ea;
+            color: #07553f;
+            border: 1px solid #c9e1d5;
+        }
+
+        .view-btn:hover {
+            background: #0b6b4f;
+            color: #ffffff;
+        }
+
+        .delete-btn {
+            background: #f8e1df;
+            color: #a95d5a;
+            border: 1px solid #f1d4d0;
+        }
+
+        .delete-btn:hover {
+            background: #a95d5a;
+            color: #ffffff;
+        }
+
+        /* Empty Requests */
+
+        .empty-requests {
+            background: #ffffff;
+            border: 1px solid #e9e2de;
+            border-radius: 15px;
+            padding: 60px 20px;
+            text-align: center;
+            box-shadow: 0 6px 20px rgba(30, 60, 45, 0.05);
+        }
+
+        .empty-icon {
+            width: 70px;
+            height: 70px;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: #e3f1ea;
+            color: #0b6b4f;
+            font-size: 28px;
+        }
+
+        .empty-requests h2 {
+            margin: 0 0 8px;
+            color: #07553f;
+        }
+
+        .empty-requests p {
+            margin: 0 0 25px;
+            color: #918487;
+            font-size: 14px;
+        }
+
+        /* Responsive Design */
+
+        @media (max-width: 1000px) {
+
+            .site-header {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .site-nav {
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+        }
+
+        @media (max-width: 850px) {
+
+            .requests-page-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .request-card-content {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .request-info {
+                width: 100%;
+            }
+
+        }
+
+        @media (max-width: 600px) {
+
+            .site-header {
+                padding: 15px;
+            }
+
+            .site-nav {
+                justify-content: center;
+                flex-wrap: wrap;
+                gap: 13px 18px;
+            }
+
+            .site-nav a {
+                font-size: 12px;
+            }
+
+            .container {
+                width: 94%;
+                margin: 25px auto;
+            }
+
+            .requests-page-header h1 {
+                font-size: 24px;
+            }
+
+            .request-card {
+                padding: 18px;
+            }
+
+            .request-card-top {
+                align-items: flex-start;
+                gap: 12px;
+                flex-direction: column;
+            }
+
+            .request-info {
+                grid-template-columns: 1fr;
+            }
+
+            .request-card-actions {
+                justify-content: stretch;
+                flex-direction: column;
+            }
+
+            .view-btn,
+            .delete-btn {
+                width: 100%;
+            }
+
+        }
+
+    </style>
+
 </head>
 
 <body>
 
-<?php include "includes/header.php"; ?>
+    <!-- Navigation Header -->
 
-<main class="container page-section">
+    <header class="site-header">
 
-    <div class="requests-page-header">
-
-        <div>
-
-            <h1>My Rescue Requests</h1>
-
-            <p>
-                View and manage the rescue requests you have submitted.
-            </p>
-
-        </div>
-
-        <a href="report.php" class="btn">
-            <i class="fa-solid fa-plus"></i>
-            Report an Animal
+        <a href="dashboard.php" class="site-logo">
+            🐾 Stray Paw
         </a>
 
-    </div>
+        <nav class="site-nav">
 
-    <?php if ($requests->num_rows > 0): ?>
+            <a href="dashboard.php">
+                Dashboard
+            </a>
 
-        <div class="requests-list">
+            <a href="report.php">
+                Report Animal
+            </a>
 
-            <?php while ($request = $requests->fetch_assoc()): ?>
+            <a href="requests.php" class="active">
+                My Requests
+            </a>
 
-                <?php
+            <a href="volunteer.php">
+                Volunteer
+            </a>
 
-                $status = $request["status"] ?? "Pending";
+            <a href="profile.php">
+                My Profile
+            </a>
 
-                $statusClass = strtolower(
-                    str_replace(" ", "-", $status)
-                );
+            <a
+                href="logout.php"
+                class="logout-link"
+                onclick="return confirm('Are you sure you want to log out?');"
+            >
+                <i class="fa-solid fa-right-from-bracket"></i>
+                Log Out
+            </a>
 
-                $animalType = strtolower(
-                    trim($request["animal_type"])
-                );
+        </nav>
 
-                ?>
+    </header>
 
-                <div class="request-card">
+    <!-- Main Content -->
 
-                    <div class="request-card-top">
+    <main class="container">
 
-                        <div class="request-id">
+        <div class="requests-page-header">
 
-                            <span>Report ID</span>
+            <div>
 
-                            <strong>
-                                #RQ-<?php echo htmlspecialchars($request["request_id"]); ?>
-                            </strong>
+                <h1>My Rescue Requests</h1>
 
-                        </div>
+                <p>
+                    View and manage the rescue requests you have submitted.
+                </p>
 
-                        <span class="status-badge <?php echo htmlspecialchars($statusClass); ?>">
-
-                            <span class="status-dot"></span>
-
-                            <?php echo htmlspecialchars($status); ?>
-
-                        </span>
-
-                    </div>
-
-                    <div class="request-card-content">
-
-                        <div class="request-animal">
-
-                            <div class="animal-icon">
-
-                                <?php
-
-                                if ($animalType === "dog") {
-                                    echo '<i class="fa-solid fa-dog"></i>';
-                                } elseif ($animalType === "cat") {
-                                    echo '<i class="fa-solid fa-cat"></i>';
-                                } else {
-                                    echo '<i class="fa-solid fa-paw"></i>';
-                                }
-
-                                ?>
-
-                            </div>
-
-                            <div>
-
-                                <h3>
-                                    <?php echo htmlspecialchars($request["animal_type"]); ?>
-                                </h3>
-
-                                <p>
-                                    <?php echo htmlspecialchars($request["condition_type"]); ?>
-                                </p>
-
-                            </div>
-
-                        </div>
-
-                        <div class="request-info">
-
-                            <div>
-                                <i class="fa-solid fa-location-dot"></i>
-                                <span>
-                                    <?php echo htmlspecialchars($request["location"]); ?>
-                                </span>
-                            </div>
-
-                            <div>
-                                <i class="fa-regular fa-calendar"></i>
-                                <span>
-                                    <?php
-                                    echo !empty($request["created_at"])
-                                        ? date("M d, Y", strtotime($request["created_at"]))
-                                        : "N/A";
-                                    ?>
-                                </span>
-                            </div>
-
-                            <div>
-                                <i class="fa-solid fa-camera"></i>
-                                <span>
-                                    <?php echo !empty($request["photo"]) ? "Photo attached" : "No photo"; ?>
-                                </span>
-                            </div>
-
-                            <div>
-                                <i class="fa-solid fa-video"></i>
-                                <span>
-                                    <?php echo !empty($request["video"]) ? "Video attached" : "No video"; ?>
-                                </span>
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    <div class="request-card-actions">
-
-                        <a
-                            href="request_details.php?id=<?php echo urlencode($request["request_id"]); ?>"
-                            class="view-btn"
-                        >
-                            <i class="fa-solid fa-eye"></i>
-                            View Details
-                        </a>
-
-                        <a
-                            href="delete_request.php?id=<?php echo urlencode($request["request_id"]); ?>"
-                            class="delete-btn"
-                            onclick="return confirm('Are you sure you want to delete this rescue request?');"
-                        >
-                            <i class="fa-solid fa-trash"></i>
-                            Delete
-                        </a>
-
-                    </div>
-
-                </div>
-
-            <?php endwhile; ?>
-
-        </div>
-
-    <?php else: ?>
-
-        <div class="empty-requests">
-
-            <div class="empty-icon">
-                <i class="fa-solid fa-paw"></i>
             </div>
-
-            <h2>No Rescue Requests Yet</h2>
-
-            <p>
-                You have not submitted any rescue requests.
-            </p>
 
             <a href="report.php" class="btn">
                 <i class="fa-solid fa-plus"></i>
@@ -246,293 +558,184 @@ $requests = $stmt->get_result();
 
         </div>
 
-    <?php endif; ?>
+        <?php if ($requests->num_rows > 0): ?>
 
-</main>
+            <div class="requests-list">
 
-<?php include "includes/footer.php"; ?>
+                <?php while ($request = $requests->fetch_assoc()): ?>
 
-<style>
+                    <?php
 
-.requests-page-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    margin-bottom: 30px;
-}
+                    $status = $request["status"] ?? "Pending";
 
-.requests-page-header h1 {
-    margin: 0 0 8px;
-    font-size: 30px;
-    color: #29483b;
-}
+                    $statusClass = strtolower(
+                        str_replace(" ", "-", trim($status))
+                    );
 
-.requests-page-header p {
-    margin: 0;
-    color: #78716c;
-}
+                    $animalType = strtolower(
+                        trim($request["animal_type"] ?? "")
+                    );
 
-.requests-list {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
+                    ?>
 
-.request-card {
-    background: #ffffff;
-    border: 1px solid #eee5e1;
-    border-radius: 18px;
-    padding: 24px;
-    box-shadow: 0 8px 25px rgba(61, 47, 42, 0.06);
-}
+                    <div class="request-card">
 
-.request-card-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-bottom: 18px;
-    border-bottom: 1px solid #f0e9e5;
-}
+                        <div class="request-card-top">
 
-.request-id {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
+                            <div class="request-id">
 
-.request-id span {
-    font-size: 12px;
-    color: #968c87;
-}
+                                <span>Report ID</span>
 
-.request-id strong {
-    font-size: 17px;
-    color: #29483b;
-}
+                                <strong>
+                                    #RQ-<?php echo htmlspecialchars($request["request_id"]); ?>
+                                </strong>
 
-.request-card-content {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 30px;
-    padding: 22px 0;
-}
+                            </div>
 
-.request-animal {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    min-width: 220px;
-}
+                            <span class="status-badge <?php echo htmlspecialchars($statusClass); ?>">
 
-.request-animal h3 {
-    margin: 0 0 4px;
-    color: #29483b;
-    font-size: 18px;
-}
+                                <span class="status-dot"></span>
 
-.request-animal p {
-    margin: 0;
-    color: #8b817c;
-    font-size: 13px;
-}
+                                <?php echo htmlspecialchars($status); ?>
 
-.request-info {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(180px, 1fr));
-    gap: 12px 30px;
-    flex: 1;
-}
+                            </span>
 
-.request-info div {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    color: #655b56;
-    font-size: 13px;
-}
+                        </div>
 
-.request-info i {
-    width: 17px;
-    color: #708d68;
-}
+                        <div class="request-card-content">
 
-.animal-icon {
-    width: 50px;
-    height: 50px;
-    border-radius: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #f6e3df;
-    color: #bd645c;
-    font-size: 21px;
-}
+                            <div class="request-animal">
 
-.status-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 7px 12px;
-    border-radius: 30px;
-    font-size: 12px;
-    font-weight: 600;
-}
+                                <div class="animal-icon">
 
-.status-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: currentColor;
-}
+                                    <?php
 
-.status-badge.pending {
-    background: #fff5df;
-    color: #b58127;
-}
+                                    if ($animalType === "dog") {
+                                        echo '<i class="fa-solid fa-dog"></i>';
+                                    } elseif ($animalType === "cat") {
+                                        echo '<i class="fa-solid fa-cat"></i>';
+                                    } else {
+                                        echo '<i class="fa-solid fa-paw"></i>';
+                                    }
 
-.status-badge.rescued,
-.status-badge.completed {
-    background: #e9f4eb;
-    color: #5d8662;
-}
+                                    ?>
 
-.status-badge.assigned {
-    background: #f5e8ef;
-    color: #a55c79;
-}
+                                </div>
 
-.status-badge.in-progress {
-    background: #f8e9df;
-    color: #b66b46;
-}
+                                <div>
 
-.request-card-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    padding-top: 18px;
-    border-top: 1px solid #f0e9e5;
-}
+                                    <h3>
+                                        <?php echo htmlspecialchars($request["animal_type"] ?? "Unknown"); ?>
+                                    </h3>
 
-.view-btn,
-.delete-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    padding: 9px 15px;
-    border-radius: 9px;
-    text-decoration: none;
-    font-size: 13px;
-    font-weight: 600;
-    transition: 0.2s ease;
-}
+                                    <p>
+                                        <?php echo htmlspecialchars($request["condition_type"] ?? "N/A"); ?>
+                                    </p>
 
-.view-btn {
-    background: #edf4ef;
-    color: #426b52;
-    border: 1px solid #d9e7dc;
-}
+                                </div>
 
-.view-btn:hover {
-    background: #426b52;
-    color: #ffffff;
-}
+                            </div>
 
-.delete-btn {
-    background: #fff1ef;
-    color: #bd645c;
-    border: 1px solid #f1d4d0;
-}
+                            <div class="request-info">
 
-.delete-btn:hover {
-    background: #bd645c;
-    color: #ffffff;
-}
+                                <div>
+                                    <i class="fa-solid fa-location-dot"></i>
 
-.empty-requests {
-    background: #ffffff;
-    border: 1px solid #eee5e1;
-    border-radius: 18px;
-    padding: 60px 20px;
-    text-align: center;
-    box-shadow: 0 8px 25px rgba(61, 47, 42, 0.06);
-}
+                                    <span>
+                                        <?php echo htmlspecialchars($request["location"] ?? "N/A"); ?>
+                                    </span>
+                                </div>
 
-.empty-icon {
-    width: 70px;
-    height: 70px;
-    margin: 0 auto 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: #f6e3df;
-    color: #bd645c;
-    font-size: 28px;
-}
+                                <div>
+                                    <i class="fa-regular fa-calendar"></i>
 
-.empty-requests h2 {
-    margin: 0 0 8px;
-    color: #29483b;
-}
+                                    <span>
+                                        <?php
+                                        echo !empty($request["created_at"])
+                                            ? date("M d, Y", strtotime($request["created_at"]))
+                                            : "N/A";
+                                        ?>
+                                    </span>
+                                </div>
 
-.empty-requests p {
-    margin: 0 0 25px;
-    color: #8b817c;
-}
+                                <div>
+                                    <i class="fa-solid fa-camera"></i>
 
-@media (max-width: 850px) {
+                                    <span>
+                                        <?php echo !empty($request["photo"]) ? "Photo attached" : "No photo"; ?>
+                                    </span>
+                                </div>
 
-    .requests-page-header {
-        align-items: flex-start;
-        flex-direction: column;
-    }
+                                <div>
+                                    <i class="fa-solid fa-video"></i>
 
-    .request-card-content {
-        align-items: flex-start;
-        flex-direction: column;
-    }
+                                    <span>
+                                        <?php echo !empty($request["video"]) ? "Video attached" : "No video"; ?>
+                                    </span>
+                                </div>
 
-    .request-info {
-        width: 100%;
-    }
+                            </div>
 
-}
+                        </div>
 
-@media (max-width: 550px) {
+                        <div class="request-card-actions">
 
-    .request-card {
-        padding: 18px;
-    }
+                            <a
+                                href="request_details.php?id=<?php echo urlencode($request["request_id"]); ?>"
+                                class="view-btn"
+                            >
+                                <i class="fa-solid fa-eye"></i>
+                                View Details
+                            </a>
 
-    .request-card-top {
-        align-items: flex-start;
-        gap: 12px;
-        flex-direction: column;
-    }
+                            <a
+                                href="delete_request.php?id=<?php echo urlencode($request["request_id"]); ?>"
+                                class="delete-btn"
+                                onclick="return confirm('Are you sure you want to delete this rescue request?');"
+                            >
+                                <i class="fa-solid fa-trash"></i>
+                                Delete
+                            </a>
 
-    .request-info {
-        grid-template-columns: 1fr;
-    }
+                        </div>
 
-    .request-card-actions {
-        justify-content: stretch;
-        flex-direction: column;
-    }
+                    </div>
 
-    .view-btn,
-    .delete-btn {
-        width: 100%;
-    }
+                <?php endwhile; ?>
 
-}
+            </div>
 
-</style>
+        <?php else: ?>
+
+            <div class="empty-requests">
+
+                <div class="empty-icon">
+                    <i class="fa-solid fa-paw"></i>
+                </div>
+
+                <h2>No Rescue Requests Yet</h2>
+
+                <p>
+                    You have not submitted any rescue requests.
+                </p>
+
+                <a href="report.php" class="btn">
+                    <i class="fa-solid fa-plus"></i>
+                    Report an Animal
+                </a>
+
+            </div>
+
+        <?php endif; ?>
+
+    </main>
 
 </body>
 
 </html>
 
+<?php
+
+$stmt->close();
+
+?>

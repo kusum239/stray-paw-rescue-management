@@ -39,6 +39,78 @@ $request = $result->fetch_assoc();
     <link rel="stylesheet" href="assets/css/style.css">
 
 </head>
+<style>
+    <style>
+/* Request Details Page - Green Theme */
+
+body {
+    background: #faf9f7;
+}
+
+.page-section h1 {
+    color: #30262d;
+    margin-bottom: 20px;
+}
+
+.form-card {
+    background: #ffffff;
+    border: 1px solid #e9e2de;
+    border-radius: 14px;
+    padding: 30px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.04);
+}
+
+.form-card p {
+    color: #74686d;
+    font-size: 14px;
+    line-height: 1.8;
+    margin-bottom: 12px;
+}
+
+.form-card strong {
+    color: #30262d;
+}
+
+.form-card h3 {
+    color: #0b6b4f;
+    margin-bottom: 12px;
+    font-size: 18px;
+}
+
+.form-card img {
+    display: block;
+    max-width: 400px;
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+    border: 1px solid #e9e2de;
+    margin-top: 12px;
+}
+
+.form-card video {
+    display: block;
+    max-width: 500px;
+    width: 100%;
+    border-radius: 12px;
+    margin-top: 12px;
+}
+
+/* Status styling */
+.form-card p strong:first-child {
+    color: #30262d;
+}
+
+/* Responsive design */
+@media (max-width: 600px) {
+    .form-card {
+        padding: 20px;
+    }
+
+    .page-section h1 {
+        font-size: 22px;
+    }
+}
+</style>
 
 <body>
 

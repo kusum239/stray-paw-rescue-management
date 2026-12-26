@@ -1,9 +1,10 @@
 
 <?php
+
 require_once "includes/auth.php";
 require_once "config/db.php";
 
-$user_id = $_SESSION["user_id"];
+$user_id = (int) $_SESSION["user_id"];
 
 $message = "";
 $message_type = "";
@@ -36,61 +37,88 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $video_name = "";
 
         // Photo upload
+
         if (
             isset($_FILES["photo"]) &&
-            $_FILES["photo"]["error"] === UPLOAD_ERR_OK
+            $_FILES["photo"]["error"] !== UPLOAD_ERR_NO_FILE
         ) {
 
-            $allowed_images = ["jpg", "jpeg", "png", "webp"];
+            if ($_FILES["photo"]["error"] !== UPLOAD_ERR_OK) {
 
-            $original_name = $_FILES["photo"]["name"];
-            $extension = strtolower(
-                pathinfo($original_name, PATHINFO_EXTENSION)
-            );
-
-            if (!in_array($extension, $allowed_images)) {
-                $message = "Invalid photo format.";
+                $message = "Photo upload failed.";
                 $message_type = "error";
+
             } else {
 
-                $image_name = uniqid("image_", true) . "." . $extension;
+                $allowed_images = ["jpg", "jpeg", "png", "webp"];
 
-                move_uploaded_file(
-                    $_FILES["photo"]["tmp_name"],
-                    $upload_dir . $image_name
+                $extension = strtolower(
+                    pathinfo($_FILES["photo"]["name"], PATHINFO_EXTENSION)
                 );
+
+                if (!in_array($extension, $allowed_images, true)) {
+
+                    $message = "Invalid photo format.";
+                    $message_type = "error";
+
+                } else {
+
+                    $image_name = uniqid("image_", true) . "." . $extension;
+
+                    if (!move_uploaded_file(
+                        $_FILES["photo"]["tmp_name"],
+                        $upload_dir . $image_name
+                    )) {
+                        $message = "Unable to upload photo.";
+                        $message_type = "error";
+                    }
+                }
             }
         }
 
         // Video upload
+
         if (
             empty($message) &&
             isset($_FILES["video"]) &&
-            $_FILES["video"]["error"] === UPLOAD_ERR_OK
+            $_FILES["video"]["error"] !== UPLOAD_ERR_NO_FILE
         ) {
 
-            $allowed_videos = ["mp4", "webm", "mov"];
+            if ($_FILES["video"]["error"] !== UPLOAD_ERR_OK) {
 
-            $original_name = $_FILES["video"]["name"];
-            $extension = strtolower(
-                pathinfo($original_name, PATHINFO_EXTENSION)
-            );
-
-            if (!in_array($extension, $allowed_videos)) {
-                $message = "Invalid video format.";
+                $message = "Video upload failed.";
                 $message_type = "error";
+
             } else {
 
-                $video_name = uniqid("video_", true) . "." . $extension;
+                $allowed_videos = ["mp4", "webm", "mov"];
 
-                move_uploaded_file(
-                    $_FILES["video"]["tmp_name"],
-                    $upload_dir . $video_name
+                $extension = strtolower(
+                    pathinfo($_FILES["video"]["name"], PATHINFO_EXTENSION)
                 );
+
+                if (!in_array($extension, $allowed_videos, true)) {
+
+                    $message = "Invalid video format.";
+                    $message_type = "error";
+
+                } else {
+
+                    $video_name = uniqid("video_", true) . "." . $extension;
+
+                    if (!move_uploaded_file(
+                        $_FILES["video"]["tmp_name"],
+                        $upload_dir . $video_name
+                    )) {
+                        $message = "Unable to upload video.";
+                        $message_type = "error";
+                    }
+                }
             }
         }
 
         // Insert rescue request
+
         if (empty($message)) {
 
             $sql = "
@@ -113,7 +141,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $stmt = $conn->prepare($sql);
 
             if (!$stmt) {
-                die("Database error: " . $conn->error);
+                die("Database error: " . htmlspecialchars($conn->error));
             }
 
             $stmt->bind_param(
@@ -145,6 +173,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
     }
 }
+
 ?>
 
 <!DOCTYPE html>
@@ -154,12 +183,22 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <meta charset="UTF-8">
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Report an Animal | Stray Paw</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    >
+
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    >
 
     <style>
 
@@ -169,10 +208,66 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         body {
             margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f4f6f8;
-            color: #222;
+            font-family: 'Poppins', sans-serif;
+            background: #faf9f7;
+            color: #30262d;
         }
+
+        /* Navigation Header */
+
+        .site-header {
+            background: #ffffff;
+            padding: 15px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.07);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .site-logo {
+            color: #0b6b4f;
+            font-size: 23px;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .site-nav {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        .site-nav a {
+            text-decoration: none;
+            color: #444;
+            font-size: 14px;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        .site-nav a:hover,
+        .site-nav a.active {
+            color: #0b6b4f;
+        }
+
+        .site-nav a.active {
+            border-bottom: 2px solid #0b6b4f;
+            padding-bottom: 5px;
+        }
+
+        .site-nav .logout-link {
+            color: #a95d5a;
+        }
+
+        .site-nav .logout-link:hover {
+            color: #07553f;
+        }
+
+        /* Main Container */
 
         .container {
             width: 90%;
@@ -184,37 +279,52 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             background: white;
             padding: 30px;
             border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+            border: 1px solid #e9e2de;
         }
 
         h1 {
             margin-top: 0;
             margin-bottom: 10px;
+            color: #07553f;
+            font-size: 27px;
         }
 
         .subtitle {
-            color: #666;
+            color: #918487;
             margin-bottom: 25px;
+            font-size: 14px;
         }
 
         .form-group {
             margin-bottom: 20px;
         }
 
-        label {
+        .form-group > label {
             display: block;
-            font-weight: bold;
+            font-weight: 600;
             margin-bottom: 8px;
+            font-size: 14px;
         }
 
         input,
         select,
         textarea {
             width: 100%;
-            padding: 11px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            font-size: 15px;
+            padding: 12px;
+            border: 1px solid #e9e2de;
+            border-radius: 7px;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            background: #fff;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: #0b6b4f;
+            box-shadow: 0 0 0 3px rgba(11, 107, 79, 0.08);
         }
 
         textarea {
@@ -223,52 +333,71 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
         input[type="file"] {
-            padding: 8px;
+            padding: 9px;
+        }
+
+        input[readonly] {
+            background: #f8faf8;
+            cursor: default;
         }
 
         .required {
-            color: red;
+            color: #d9534f;
         }
+
+        /* Emergency Options */
 
         .emergency-box {
             display: flex;
-            gap: 20px;
+            gap: 25px;
             align-items: center;
         }
 
         .emergency-box label {
-            font-weight: normal;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-weight: 400;
             margin: 0;
         }
 
         .emergency-box input {
             width: auto;
+            accent-color: #0b6b4f;
         }
 
-        button {
+        /* Submit Button */
+
+        .submit-btn {
             width: 100%;
-            padding: 13px;
+            padding: 14px;
             border: none;
             border-radius: 7px;
             background: #0b6b4f;
             color: white;
-            font-size: 16px;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 600;
             cursor: pointer;
+            transition: 0.3s;
         }
 
-        button:hover {
+        .submit-btn:hover {
             background: #07553f;
         }
 
-        button:disabled {
+        .submit-btn:disabled {
             background: #999;
             cursor: not-allowed;
         }
+
+        /* Messages */
 
         .message {
             padding: 12px;
             border-radius: 6px;
             margin-bottom: 20px;
+            font-size: 14px;
         }
 
         .error {
@@ -277,24 +406,86 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
         .info {
-            font-size: 13px;
-            color: #666;
-            margin-top: 5px;
+            font-size: 12px;
+            color: #918487;
+            margin-top: 6px;
         }
+
+        /* Location Button */
 
         .location-btn {
             margin-top: 10px;
-            background: #0b6b4f;
+            padding: 11px 15px;
+            background: #e3f1ea;
+            color: #07553f;
+            border: 1px solid #c9e1d5;
+            border-radius: 7px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
         }
 
         .location-btn:hover {
-            background: #07553f;
+            background: #d8ece2;
+        }
+
+        .location-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
 
         .location-status {
-            font-size: 13px;
-            color: #666;
+            font-size: 12px;
+            color: #918487;
             margin-top: 8px;
+        }
+
+        /* Mobile Responsive */
+
+        @media (max-width: 1000px) {
+
+            .site-header {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .site-nav {
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+        }
+
+        @media (max-width: 600px) {
+
+            .site-header {
+                padding: 15px;
+            }
+
+            .site-nav {
+                justify-content: center;
+                flex-wrap: wrap;
+                gap: 13px 18px;
+            }
+
+            .site-nav a {
+                font-size: 12px;
+            }
+
+            .container {
+                width: 94%;
+                margin: 25px auto;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
+
         }
 
     </style>
@@ -303,331 +494,358 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 <body>
 
-<div class="container">
+    <!-- Navigation Header -->
 
-    <div class="card">
+    <header class="site-header">
 
-        <h1>Report an Animal</h1>
+        <a href="dashboard.php" class="site-logo">
+            🐾 Stray Paw
+        </a>
 
-        <p class="subtitle">
-            Submit the details of an animal that needs rescue.
-        </p>
+        <nav class="site-nav">
 
-        <?php if (!empty($message)): ?>
+            <a href="dashboard.php">
+                Dashboard
+            </a>
 
-            <div class="message <?php echo $message_type; ?>">
-                <?php echo htmlspecialchars($message); ?>
-            </div>
+            <a href="report.php" class="active">
+                Report Animal
+            </a>
 
-        <?php endif; ?>
+            <a href="requests.php">
+                My Requests
+            </a>
 
-        <form
-            method="POST"
-            enctype="multipart/form-data"
-        >
+            <a href="volunteer.php">
+                Volunteer
+            </a>
 
-            <!-- Animal Type -->
+            <a href="profile.php">
+                My Profile
+            </a>
 
-            <div class="form-group">
+            <a
+                href="logout.php"
+                class="logout-link"
+                onclick="return confirm('Are you sure you want to log out?');"
+            >
+                <i class="fa-solid fa-right-from-bracket"></i>
+                Log Out
+            </a>
 
-                <label>
-                    Animal Type <span class="required">*</span>
-                </label>
+        </nav>
 
-                <select name="animal_type" required>
+    </header>
 
-                    <option value="">Select animal</option>
+    <!-- Report Form -->
 
-                    <option value="Dog">Dog</option>
+    <main class="container">
 
-                    <option value="Cat">Cat</option>
+        <div class="card">
 
-                    <option value="Other">Other</option>
+            <h1>Report an Animal</h1>
 
-                </select>
+            <p class="subtitle">
+                Submit the details of an animal that needs rescue.
+            </p>
 
-            </div>
+            <?php if (!empty($message)): ?>
 
-            <!-- Animal Condition -->
+                <div class="message <?php echo htmlspecialchars($message_type); ?>">
+                    <?php echo htmlspecialchars($message); ?>
+                </div>
 
-            <div class="form-group">
+            <?php endif; ?>
 
-                <label>
-                    Animal Condition <span class="required">*</span>
-                </label>
+            <form method="POST" enctype="multipart/form-data">
 
-                <select name="condition_type" required>
+                <!-- Animal Type -->
 
-                    <option value="">Select condition</option>
+                <div class="form-group">
 
-                    <option value="Injured">Injured</option>
+                    <label>
+                        Animal Type <span class="required">*</span>
+                    </label>
 
-                    <option value="Sick">Sick</option>
+                    <select name="animal_type" required>
 
-                    <option value="Abandoned">Abandoned</option>
+                        <option value="">Select animal</option>
+                        <option value="Dog">Dog</option>
+                        <option value="Cat">Cat</option>
+                        <option value="Other">Other</option>
 
-                    <option value="Trapped">Trapped</option>
+                    </select>
 
-                    <option value="Homeless">Homeless</option>
+                </div>
 
-                    <option value="Other">Other</option>
+                <!-- Animal Condition -->
 
-                </select>
+                <div class="form-group">
 
-            </div>
+                    <label>
+                        Animal Condition <span class="required">*</span>
+                    </label>
 
-            <!-- Description -->
+                    <select name="condition_type" required>
 
-            <div class="form-group">
+                        <option value="">Select condition</option>
+                        <option value="Injured">Injured</option>
+                        <option value="Sick">Sick</option>
+                        <option value="Abandoned">Abandoned</option>
+                        <option value="Trapped">Trapped</option>
+                        <option value="Homeless">Homeless</option>
+                        <option value="Other">Other</option>
 
-                <label>
-                    Description <span class="required">*</span>
-                </label>
+                    </select>
 
-                <textarea
-                    name="description"
-                    placeholder="Describe the animal's condition and situation..."
-                    required
-                ></textarea>
+                </div>
 
-            </div>
+                <!-- Description -->
 
-            <!-- Automatically Detected Location -->
+                <div class="form-group">
 
-            <div class="form-group">
+                    <label>
+                        Description <span class="required">*</span>
+                    </label>
 
-                <label>
-                    Location <span class="required">*</span>
-                </label>
+                    <textarea
+                        name="description"
+                        placeholder="Describe the animal's condition and situation..."
+                        required
+                    ></textarea>
 
-                <input
-                    type="text"
-                    name="location"
-                    id="location"
-                    placeholder="Detecting your location..."
-                    required
-                    readonly
-                >
+                </div>
 
-                <button
-                    type="button"
-                    id="detectLocation"
-                    class="location-btn"
-                >
-                    📍 Detect My Location
+                <!-- Automatically Detected Location -->
+
+                <div class="form-group">
+
+                    <label>
+                        Location <span class="required">*</span>
+                    </label>
+
+                    <input
+                        type="text"
+                        name="location"
+                        id="location"
+                        placeholder="Detecting your location..."
+                        required
+                        readonly
+                    >
+
+                    <button
+                        type="button"
+                        id="detectLocation"
+                        class="location-btn"
+                    >
+                        <i class="fa-solid fa-location-crosshairs"></i>
+                        Detect My Location
+                    </button>
+
+                    <div class="location-status" id="locationMessage">
+                        Please allow location access in your browser.
+                    </div>
+
+                </div>
+
+                <!-- Emergency -->
+
+                <div class="form-group">
+
+                    <label>Is this an emergency?</label>
+
+                    <div class="emergency-box">
+
+                        <label>
+                            <input
+                                type="radio"
+                                name="emergency"
+                                value="Yes"
+                            >
+                            Yes
+                        </label>
+
+                        <label>
+                            <input
+                                type="radio"
+                                name="emergency"
+                                value="No"
+                                checked
+                            >
+                            No
+                        </label>
+
+                    </div>
+
+                </div>
+
+                <!-- Photo Upload -->
+
+                <div class="form-group">
+
+                    <label>Animal Photo</label>
+
+                    <input
+                        type="file"
+                        name="photo"
+                        accept=".jpg,.jpeg,.png,.webp"
+                    >
+
+                    <div class="info">
+                        Accepted formats: JPG, JPEG, PNG, WEBP
+                    </div>
+
+                </div>
+
+                <!-- Video Upload -->
+
+                <div class="form-group">
+
+                    <label>Animal Video</label>
+
+                    <input
+                        type="file"
+                        name="video"
+                        accept=".mp4,.webm,.mov"
+                    >
+
+                    <div class="info">
+                        Accepted formats: MP4, WEBM, MOV
+                    </div>
+
+                </div>
+
+                <button type="submit" class="submit-btn">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    Submit Rescue Request
                 </button>
 
-                <div class="location-status" id="locationMessage">
-                    Please allow location access in your browser.
-                </div>
+            </form>
 
-            </div>
+        </div>
 
-            <!-- Emergency -->
+    </main>
 
-            <div class="form-group">
+    <!-- Automatic Location Detection -->
 
-                <label>
-                    Is this an emergency?
-                </label>
+    <script>
 
-                <div class="emergency-box">
+        document.addEventListener("DOMContentLoaded", function () {
 
-                    <label>
-                        <input
-                            type="radio"
-                            name="emergency"
-                            value="Yes"
-                        >
-                        Yes
-                    </label>
+            const locationInput = document.getElementById("location");
+            const locationMessage = document.getElementById("locationMessage");
+            const detectButton = document.getElementById("detectLocation");
 
-                    <label>
-                        <input
-                            type="radio"
-                            name="emergency"
-                            value="No"
-                            checked
-                        >
-                        No
-                    </label>
+            function detectLocation() {
 
-                </div>
-
-            </div>
-
-            <!-- Photo Upload -->
-
-            <div class="form-group">
-
-                <label>
-                    Animal Photo
-                </label>
-
-                <input
-                    type="file"
-                    name="photo"
-                    accept=".jpg,.jpeg,.png,.webp"
-                >
-
-                <div class="info">
-                    Accepted: JPG, JPEG, PNG, WEBP
-                </div>
-
-            </div>
-
-            <!-- Video Upload -->
-
-            <div class="form-group">
-
-                <label>
-                    Animal Video
-                </label>
-
-                <input
-                    type="file"
-                    name="video"
-                    accept=".mp4,.webm,.mov"
-                >
-
-                <div class="info">
-                    Accepted: MP4, WEBM, MOV
-                </div>
-
-            </div>
-
-            <button type="submit">
-                Submit Rescue Request
-            </button>
-
-        </form>
-
-    </div>
-
-</div>
-
-<!-- Automatic Location Detection -->
-
-<script>
-
-document.addEventListener("DOMContentLoaded", function () {
-
-    const locationInput = document.getElementById("location");
-    const locationMessage = document.getElementById("locationMessage");
-    const detectButton = document.getElementById("detectLocation");
-
-    function detectLocation() {
-
-        if (!navigator.geolocation) {
-
-            locationMessage.textContent =
-                "Geolocation is not supported by your browser.";
-
-            return;
-        }
-
-        locationMessage.textContent =
-            "Detecting your current location...";
-
-        detectButton.disabled = true;
-
-        navigator.geolocation.getCurrentPosition(
-
-            async function (position) {
-
-                const latitude = position.coords.latitude;
-                const longitude = position.coords.longitude;
-
-                try {
-
-                    const response = await fetch(
-                        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
-                    );
-
-                    if (!response.ok) {
-                        throw new Error("Location lookup failed");
-                    }
-
-                    const data = await response.json();
-
-                    if (data && data.address) {
-
-                        const address = data.address;
-
-                        const parts = [
-                            address.road,
-                            address.suburb || address.neighbourhood,
-                            address.city || address.town || address.village,
-                            address.state,
-                            address.country
-                        ].filter(Boolean);
-
-                        locationInput.value =
-                            parts.length > 0
-                                ? [...new Set(parts)].join(", ")
-                                : data.display_name;
-
-                        locationMessage.textContent =
-                            "✓ Your location has been detected successfully.";
-
-                    } else {
-
-                        locationMessage.textContent =
-                            "Unable to find the address. Please try again.";
-                    }
-
-                } catch (error) {
+                if (!navigator.geolocation) {
 
                     locationMessage.textContent =
-                        "Unable to detect address. Please try again.";
+                        "Geolocation is not supported by your browser.";
+
+                    return;
                 }
 
-                detectButton.disabled = false;
-            },
+                locationMessage.textContent =
+                    "Detecting your current location...";
 
-            function (error) {
+                detectButton.disabled = true;
 
-                if (error.code === error.PERMISSION_DENIED) {
+                navigator.geolocation.getCurrentPosition(
 
-                    locationMessage.textContent =
-                        "Location permission denied. Please allow location access.";
+                    async function (position) {
 
-                } else if (error.code === error.POSITION_UNAVAILABLE) {
+                        const latitude = position.coords.latitude;
+                        const longitude = position.coords.longitude;
 
-                    locationMessage.textContent =
-                        "Your current location is unavailable.";
+                        try {
 
-                } else if (error.code === error.TIMEOUT) {
+                            const response = await fetch(
+                                `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
+                            );
 
-                    locationMessage.textContent =
-                        "Location request timed out. Please try again.";
+                            if (!response.ok) {
+                                throw new Error("Location lookup failed");
+                            }
 
-                } else {
+                            const data = await response.json();
 
-                    locationMessage.textContent =
-                        "Unable to detect your location.";
-                }
+                            if (data && data.address) {
 
-                detectButton.disabled = false;
-            },
+                                const address = data.address;
 
-            {
-                enableHighAccuracy: true,
-                timeout: 15000,
-                maximumAge: 0
+                                const parts = [
+                                    address.road,
+                                    address.suburb || address.neighbourhood,
+                                    address.city || address.town || address.village,
+                                    address.state,
+                                    address.country
+                                ].filter(Boolean);
+
+                                locationInput.value =
+                                    parts.length > 0
+                                        ? [...new Set(parts)].join(", ")
+                                        : data.display_name;
+
+                                locationMessage.textContent =
+                                    "✓ Your location has been detected successfully.";
+
+                            } else {
+
+                                locationMessage.textContent =
+                                    "Unable to find the address. Please try again.";
+                            }
+
+                        } catch (error) {
+
+                            locationMessage.textContent =
+                                "Unable to detect address. Please try again.";
+                        }
+
+                        detectButton.disabled = false;
+                    },
+
+                    function (error) {
+
+                        if (error.code === error.PERMISSION_DENIED) {
+
+                            locationMessage.textContent =
+                                "Location permission denied. Please allow location access.";
+
+                        } else if (error.code === error.POSITION_UNAVAILABLE) {
+
+                            locationMessage.textContent =
+                                "Your current location is unavailable.";
+
+                        } else if (error.code === error.TIMEOUT) {
+
+                            locationMessage.textContent =
+                                "Location request timed out. Please try again.";
+
+                        } else {
+
+                            locationMessage.textContent =
+                                "Unable to detect your location.";
+                        }
+
+                        detectButton.disabled = false;
+                    },
+
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 15000,
+                        maximumAge: 0
+                    }
+                );
             }
-        );
-    }
 
-    // Automatically detect location when page opens
-    detectLocation();
+            detectLocation();
 
-    // Detect location again when button is clicked
-    detectButton.addEventListener("click", detectLocation);
+            detectButton.addEventListener("click", detectLocation);
 
-});
+        });
 
-</script>
+    </script>
 
 </body>
 

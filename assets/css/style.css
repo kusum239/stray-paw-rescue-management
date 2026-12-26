@@ -783,7 +783,7 @@ select {
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: #e9b9bd;
+    background:#07553f;
     color: #493936;
     display: flex;
     align-items: center;
@@ -892,7 +892,7 @@ select {
 
 .reports-icon {
     background: #f8e6e7;
-    color: #ad6870;
+    color:#07553f;
 }
 
 .pending-icon {
@@ -965,7 +965,7 @@ select {
     align-items: center;
     justify-content: center;
     background: #f8e6e7;
-    color: #a9646c;
+    color: #07553f;
 }
 
 .quick-card h3 {
@@ -1011,7 +1011,7 @@ select {
 }
 
 .section-heading a {
-    color: #a9636b;
+    color: #07553f;
     font-size: 11px;
     font-weight: 600;
 }
@@ -1074,7 +1074,7 @@ select {
     align-items: center;
     justify-content: center;
     background: #f8e9e9;
-    color: #ad6b72;
+    color: #07553f;
 }
 
 .animal-cell div:last-child {
@@ -1100,7 +1100,7 @@ select {
 }
 
 .location-cell i {
-    color: #bd7379;
+    color:#07553f;
     font-size: 10px;
 }
 
@@ -1143,7 +1143,7 @@ select {
 }
 
 .view-btn {
-    color: #a7636a;
+    color: #07553f;
     font-size: 10px;
     font-weight: 600;
 }
@@ -1160,7 +1160,7 @@ select {
 .no-data i {
     display: block;
     margin-bottom: 10px;
-    color: #d7a1a5;
+    color: #07553f;
     font-size: 30px;
 }
 
@@ -1170,7 +1170,7 @@ select {
 }
 
 .no-data a {
-    color: #a9636b;
+    color: #07553f;
     font-size: 11px;
     font-weight: 600;
 }
@@ -1215,7 +1215,7 @@ button,
 .error-alert {
     background: #fbe9e9;
     border: 1px solid #f0caca;
-    color: #bd645c;
+    color: #07553f;
 }
 
 .success-alert {
@@ -1240,7 +1240,7 @@ button,
 }
 
 #registerForm .form-group input:focus {
-    border-color: #d28b91;
+    border-color: #07553f;
     box-shadow: 0 0 0 3px rgba(210, 139, 145, 0.10);
 }
 
