@@ -39,6 +39,15 @@ if ($result) {
 // Show the latest five from oldest to newest
 $recent_requests = array_reverse($recent_requests);
 $first_number = $total_requests - count($recent_requests) + 1;
+
+// Registered users
+$user_list = [];
+$result = $conn->query("SELECT * FROM users");
+if ($result) {
+    while ($row = $result->fetch_assoc()) {
+        $user_list[] = $row;
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -117,8 +126,9 @@ $first_number = $total_requests - count($recent_requests) + 1;
 .quick-action>i{color:#8fa89d;font-size:11px}
 .empty-message{text-align:center;padding:35px!important;color:#918487!important}
 .empty-message i{display:block;margin-bottom:8px;color:#0b6b4f;font-size:24px}
+.users-card{margin:0 35px 35px;overflow-x:auto}
 @media (max-width:1100px){.dashboard-stats{grid-template-columns:repeat(2,1fr)}.dashboard-grid{grid-template-columns:1fr}}
-@media (max-width:768px){.admin-sidebar{width:70px}.sidebar-brand{justify-content:center;padding:20px 10px}.sidebar-brand>div:last-child,.admin-nav span{display:none}.admin-main{margin-left:70px;width:calc(100% - 70px)}.dashboard-stats{grid-template-columns:1fr;padding:0 20px}.dashboard-grid{padding:20px}.dashboard-welcome{margin:20px}.welcome-icon{display:none}}
+@media (max-width:768px){.admin-sidebar{width:70px}.sidebar-brand{justify-content:center;padding:20px 10px}.sidebar-brand>div:last-child,.admin-nav span{display:none}.admin-main{margin-left:70px;width:calc(100% - 70px)}.dashboard-stats{grid-template-columns:1fr;padding:0 20px}.dashboard-grid{padding:20px}.dashboard-welcome{margin:20px}.welcome-icon{display:none}.users-card{margin:0 20px 20px}}
 </style>
 </head>
 <body>
@@ -144,6 +154,7 @@ $first_number = $total_requests - count($recent_requests) + 1;
             <a href="treatment_history.php"><i class="fa-solid fa-kit-medical"></i><span>Treatment History</span></a>
             <a href="shelters.php"><i class="fa-solid fa-house"></i><span>Shelters</span></a>
             <a href="volunteers.php"><i class="fa-solid fa-hand-holding-heart"></i><span>Volunteers</span></a>
+            <a href="users.php"><i class="fa-solid fa-users"></i><span>Users</span></a>
         </nav>
         <div class="sidebar-bottom">
             <a href="../index.php"><i class="fa-solid fa-globe"></i> View Website</a>
@@ -257,6 +268,30 @@ $first_number = $total_requests - count($recent_requests) + 1;
                 </div>
             </div>
         </section>
+
+        <!-- REGISTERED USERS -->
+        <div class="dashboard-card users-card">
+            <div class="card-header">
+                <div><h3>Registered Users</h3><p><?= count($user_list) ?> users</p></div>
+                <a href="users.php">View All</a>
+            </div>
+            <table>
+                <thead>
+                    <tr><th>Name</th><th>Email</th></tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($user_list as $u): ?>
+                        <tr style="cursor:pointer;" onclick="window.location.href='users.php'">
+                            <td><?= htmlspecialchars($u['name'] ?? $u['username'] ?? '') ?></td>
+                            <td><?= htmlspecialchars($u['email'] ?? '') ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    <?php if (empty($user_list)): ?>
+                        <tr><td colspan="2" class="empty-message">No registered users found.</td></tr>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
     </main>
 </div>
 

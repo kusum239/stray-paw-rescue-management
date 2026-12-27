@@ -498,9 +498,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <header class="site-header">
 
-        <a href="dashboard.php" class="site-logo">
-            🐾 Stray Paw
-        </a>
+        <div class="sidebar-logo">
+
+        <div class="paw-logo">
+            <i class="fa-solid fa-paw"></i>
+        </div>
+
+        <span>Stray Paw</span>
+
+    </div>
 
         <nav class="site-nav">
 
