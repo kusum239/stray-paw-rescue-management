@@ -32,7 +32,8 @@ $requests = $stmt->get_result();
 
         /* Header */
         .site-header { background: #fff; padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,.07); position: sticky; top: 0; z-index: 1000; }
-        .site-logo { color: #0b6b4f; font-size: 23px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+        .site-logo { display: flex; align-items: center; gap: 12px; color: #30262d; font-size: 20px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+        .logo-paw { width: 42px; height: 42px; border-radius: 12px; background: #e3f1ea; color: #0b6b4f; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
         .site-nav { display: flex; align-items: center; gap: 25px; }
         .site-nav a { text-decoration: none; color: #444; font-size: 14px; font-weight: 600; transition: .3s; }
         .site-nav a:hover, .site-nav a.active { color: #0b6b4f; }
@@ -114,7 +115,7 @@ $requests = $stmt->get_result();
 <body>
 
 <header class="site-header">
-    <a href="dashboard.php" class="site-logo">🐾 Stray Paw</a>
+    <a href="dashboard.php" class="site-logo"><span class="logo-paw"><i class="fa-solid fa-paw"></i></span><span>Stray Paw</span></a>
     <nav class="site-nav">
         <a href="dashboard.php">Dashboard</a>
         <a href="report.php">Report Animal</a>
