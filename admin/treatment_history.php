@@ -1,308 +1,153 @@
-
 <?php
 session_start();
-require_once "../config/db.php";
-
 if (!isset($_SESSION["admin_id"])) {
     header("Location: ../admin_login.php");
     exit();
 }
+require '../config/db.php';
+require_once __DIR__ . '/../includes/rescue_common.php';   // for findMedia()   // must define $conn (mysqli). Change the path if needed.
 
-$animal_id = isset($_GET['animal_id']) ? intval($_GET['animal_id']) : 0;
+// Change table/column names here to match your database (keep the names after AS).
+$only = (int)($_GET['animal_id'] ?? 0);   // 0 shows all animals
+$where = $only ? "WHERE a.animal_id = $only" : "";
+$sql = "SELECT rr.*, a.animal_id, a.animal_type AS type,
+               t.treatment_id AS record_id, t.treatment_date, t.diagnosis,
+               t.treatment_given AS treatment, t.veterinarian_name AS veterinarian, t.remarks
+        FROM rescued_animals a
+        LEFT JOIN treatment_history t ON t.animal_id = a.animal_id
+        LEFT JOIN rescue_requests rr ON rr.request_id = a.request_id
+        $where
+        ORDER BY a.animal_id DESC, t.treatment_date DESC, t.treatment_id DESC";
+$result = $conn->query($sql);
+if (!$result) { die('Query failed: ' . htmlspecialchars($conn->error)); }
 
-if ($animal_id > 0) {
-
-    $stmt = $conn->prepare(
-        "SELECT th.*, ra.animal_type, ra.breed, ra.color
-         FROM treatment_history th
-         LEFT JOIN rescued_animals ra
-         ON th.animal_id = ra.animal_id
-         WHERE th.animal_id = ?
-         ORDER BY th.treatment_date DESC, th.treatment_id DESC"
-    );
-
-    $stmt->bind_param("i", $animal_id);
-    $stmt->execute();
-
-    $result = $stmt->get_result();
-
-} else {
-
-    $result = $conn->query(
-        "SELECT th.*, ra.animal_type, ra.breed, ra.color
-         FROM treatment_history th
-         LEFT JOIN rescued_animals ra
-         ON th.animal_id = ra.animal_id
-         ORDER BY th.treatment_date DESC, th.treatment_id DESC"
-    );
-
+$animals = [];
+$total = 0;
+while ($row = $result->fetch_assoc()) {
+    $id = $row['animal_id'];
+    if (!isset($animals[$id])) { $animals[$id] = ['info' => $row, 'records' => []]; }
+    if ($row['record_id']) { $animals[$id]['records'][] = $row; $total++; }
 }
 
-$total_treatments = $result ? $result->num_rows : 0;
+if (!function_exists('e')) {
+    function e($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
+}
 
+function status($v) {
+    return ($v === null || $v === '' || strcasecmp($v, 'Pending') === 0)
+        ? '<span class="pending">Pending</span>' : e($v);
+}
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
-    <meta charset="UTF-8">
-
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Treatment History | Stray Paw Admin</title>
-
-    <link rel="stylesheet" href="../assets/css/style.css">
-
-    <link rel="stylesheet"
-    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-
-    <style>
-        .treatment-table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .treatment-table th {
-            background: #f4f6f8;
-            color: #333;
-            padding: 13px;
-            text-align: left;
-            font-size: 13px;
-        }
-
-        .treatment-table td {
-            padding: 14px 13px;
-            border-bottom: 1px solid #eef0f2;
-            font-size: 13px;
-            color: #333;
-        }
-
-        .treatment-table tr:hover {
-            background: #fafafa;
-        }
-
-        .btn {
-            background: #1f5343;
-            color: white;
-            padding: 9px 14px;
-            border-radius: 4px;
-            text-decoration: none;
-            font-size: 13px;
-            display: inline-block;
-        }
-        .brand { color: #fff; font-weight: 700; font-size: 22px; display: flex; align-items: center; gap: 12px; }
-
-
-        .btn-back {
-            background: #5c636a;
-        }
-
-        .empty {
-            text-align: center;
-            padding: 45px;
-            color: #777;
-        }
-
-        .page-container {
-            padding: 0 40px;
-            margin-bottom: 40px;
-        }
-
-        .content-card {
-            background: white;
-            border-radius: 8px;
-            padding: 25px 30px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-            border: 1px solid #eef0f2;
-        }
-    </style>
-
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treatment History | Stray Paw Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; background: #f8f7f3; color: #24302b; }
+  nav { background: #1f5443; padding: 22px 48px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; }
+  nav a { color: #fff; text-decoration: none; margin-left: 24px; }
+  nav .brand { font-size: 24px; font-weight: 700; margin: 0; }
+  nav .logout { color: #ff9b93; }
+  main { max-width: 1400px; margin: 28px auto; padding: 0 24px; }
+  .head { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  h1 { color: #1f5443; font-size: 28px; }
+  .summary { color: #66716c; margin-top: 4px; }
+  .btn { display: inline-block; padding: 10px 16px; border-radius: 6px; background: #1f5443; color: #fff; text-decoration: none; font-size: 14px; white-space: nowrap; }
+  .btn:hover { background: #173f32; }
+  .btn.back { background: #fff; color: #1f5443; border: 1px solid #1f5443; }
+  .btn:focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+  .table-wrap { background: #fff; border: 1px solid #e3e6e2; border-radius: 10px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th { background: #eef3f0; color: #1f5443; text-align: left; padding: 14px 16px; }
+  td { padding: 14px 16px; border-top: 1px solid #e9ece9; vertical-align: middle; }
+  tbody tr:hover { background: #fafcfb; }
+  .animal { display: flex; align-items: center; gap: 14px; min-width: 190px; }
+  .animal img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; }
+  .animal small { display: block; color: #75807a; margin-top: 3px; }
+  .pending { background: #fff3d6; color: #805500; padding: 4px 10px; border-radius: 20px; font-size: 13px; }
+  .muted { color: #75807a; }
+</style>
 </head>
-
 <body>
+<nav>
+  <a class="brand" href="dashboard.php"><i class="fa-solid fa-paw"></i> Stray Paw Admin</a>
+  <div>
+    <a href="dashboard.php">Dashboard</a>
+    <a href="requests.php">Requests</a>
+    <a href="volunteers.php">Volunteers</a>
+    <a class="logout" href="logout.php">Logout</a>
+  </div>
+</nav>
 
-<header class="navbar"
-    style="background:#1f5343;padding:15px 40px;
-    display:flex;justify-content:space-between;
-    align-items:center;border-radius:10px;margin:20px;">
-
-   <div class="brand"><i class="fa-solid fa-paw" ></i> Stray Paw Admin</div>
-
-    <nav style="display:flex;gap:20px;">
-
-        <a href="dashboard.php"
-           style="color:white;text-decoration:none;">
-            Dashboard
-        </a>
-
-        <a href="requests.php"
-           style="color:white;text-decoration:none;">
-            Requests
-        </a>
-
-        <a href="volunteers.php"
-           style="color:white;text-decoration:none;">
-            Volunteers
-        </a>
-
-        <a href="logout.php"
-           style="color:#ff8a8a;text-decoration:none;">
-            Logout
-        </a>
-
-    </nav>
-
-</header>
-
-<main class="page-container">
-
-<div class="content-card">
-
-    <div style="display:flex;justify-content:space-between;
-    align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
-
-        <h2 style="margin:0;color:#1f5343;font-size:22px;">
-
-            <i class="fa-solid fa-stethoscope"></i>
-
-            Treatment History
-
-        </h2>
-
-        <div style="display:flex;gap:10px;">
-
-            <a href="add_treatment.php<?= $animal_id ? '?animal_id=' . $animal_id : '' ?>"
-               class="btn">
-
-                <i class="fa-solid fa-plus"></i>
-                Add Treatment
-
-            </a>
-
-            <a href="animals.php" class="btn btn-back">
-
-                &larr; Back
-
-            </a>
-
-        </div>
-
+<main>
+  <div class="head">
+    <div>
+      <h1><i class="fa-solid fa-stethoscope"></i> Treatment History</h1>
+      <p class="summary"><?= count($animals) ?> rescued animals, <?= $total ?> treatment records</p>
     </div>
+    <a class="btn back" href="dashboard.php">&larr; Back</a>
+  </div>
 
-    <p style="color:#555;margin-bottom:20px;">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Animal</th><th>Date</th><th>Diagnosis</th><th>Treatment given</th><th>Veterinarian</th><th>Remarks</th><th>Edit</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+      <?php if (!$animals): ?>
+        <tr><td colspan="8" class="muted">No rescued animals yet.</td></tr>
+      <?php endif; ?>
 
-        Total Treatment Records:
+      <?php foreach ($animals as $id => $animal):
+          $info = $animal['info'];
+          $records = $animal['records'] ?: [null];
+          foreach ($records as $i => $r): ?>
+        <tr>
+          <?php if ($i === 0): $span = count($records); ?>
+          <td rowspan="<?= $span ?>">
+            <div class="animal">
+              <?php
+                $photo = findMedia($info, ['photo', 'photo_path']);
+                if ($photo !== '' && !preg_match('#^https?://#i', $photo)) $photo = '../' . $photo;
+              ?>
+              <?php if ($photo): ?><a href="request_details.php?id=<?= (int)($info['request_id'] ?? 0) ?>"><img src="<?= e($photo) ?>" alt="Animal <?= e($id) ?>"></a><?php endif; ?>
+              <div>
+                <?php if (!empty($info['request_id'])): ?>
+                  <a href="request_details.php?id=<?= (int)$info['request_id'] ?>"><strong><?= e($info['type']) ?> #<?= e($id) ?></strong></a>
+                <?php else: ?>
+                  <strong><?= e($info['type']) ?> #<?= e($id) ?></strong>
+                <?php endif; ?>
+                <small><?= e($info['location'] ?? '') ?></small>
+              </div>
+            </div>
+          </td>
+          <?php endif; ?>
 
-        <strong><?= $total_treatments ?></strong>
+          <?php if ($r): ?>
+            <td><?= e(date('d M Y', strtotime($r['treatment_date']))) ?></td>
+            <td><?= status($r['diagnosis']) ?></td>
+            <td><?= status($r['treatment']) ?></td>
+            <td><?= $r['veterinarian'] && $r['veterinarian'] !== 'Not assigned' ? e($r['veterinarian']) : '<span class="muted">Not assigned</span>' ?></td>
+            <td><?= e($r['remarks']) ?></td>
+            <td><a class="btn back" href="edit_treatment.php?id=<?= (int)$r['record_id'] ?>"><i class="fa-solid fa-pen"></i> Edit</a></td>
+          <?php else: ?>
+            <td colspan="6" class="muted">No treatment recorded yet.</td>
+          <?php endif; ?>
 
-        <?php if ($animal_id > 0): ?>
-            | Animal ID: #<?= $animal_id ?>
-        <?php endif; ?>
-
-    </p>
-
-    <div style="overflow-x:auto;">
-
-        <table class="treatment-table">
-
-            <thead>
-
-                <tr>
-
-                    <th>ID</th>
-                    <th>Animal</th>
-                    <th>Date</th>
-                    <th>Diagnosis</th>
-                    <th>Treatment Given</th>
-                    <th>Veterinarian</th>
-                    <th>Remarks</th>
-
-                </tr>
-
-            </thead>
-
-            <tbody>
-
-            <?php if ($result && $result->num_rows > 0): ?>
-
-                <?php while ($t = $result->fetch_assoc()): ?>
-
-                    <tr>
-
-                        <td>
-                            #<?= htmlspecialchars($t['treatment_id']) ?>
-                        </td>
-
-                        <td>
-
-                            #<?= htmlspecialchars($t['animal_id']) ?>
-
-                            - <?= htmlspecialchars($t['animal_type'] ?? 'Unknown') ?>
-
-                            <?php if (!empty($t['breed'])): ?>
-                                <br>
-                                <?= htmlspecialchars($t['breed']) ?>
-                            <?php endif; ?>
-
-                            <?php if (!empty($t['color'])): ?>
-                                <br>
-                                <?= htmlspecialchars($t['color']) ?>
-                            <?php endif; ?>
-
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars($t['treatment_date']) ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars($t['diagnosis']) ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars($t['treatment_given']) ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars($t['veterinarian_name']) ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars($t['remarks'] ?? '') ?>
-                        </td>
-
-                    </tr>
-
-                <?php endwhile; ?>
-
-            <?php else: ?>
-
-                <tr>
-
-                    <td colspan="7" class="empty">
-
-                        <i class="fa-solid fa-stethoscope"
-                           style="font-size:38px;color:#1f5343;"></i>
-
-                        <p>No medical treatment records found.</p>
-
-                    </td>
-
-                </tr>
-
-            <?php endif; ?>
-
-            </tbody>
-
-        </table>
-
-    </div>
-
-</div>
-
+          <?php if ($i === 0): ?>
+          <td rowspan="<?= $span ?>">
+            <a class="btn" href="add_treatment.php?animal_id=<?= urlencode($id) ?>"><i class="fa-solid fa-plus"></i> Add Treatment</a>
+          </td>
+          <?php endif; ?>
+        </tr>
+      <?php endforeach; endforeach; ?>
+      </tbody>
+    </table>
+  </div>
 </main>
-
 </body>
 </html>
