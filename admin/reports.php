@@ -61,7 +61,7 @@ $total_users      = getTableCount($conn, 'users');
          <a href="dashboard.php" style="color:white; text-decoration: underline;">Dashboard</a>
         <a href="reports.php" style="color:white; text-decoration: underline;">Report</a>
         <a href="requests.php">Requests</a>
-        <a href="animals.php">Animals</a>
+        
         <a href="shelters.php">Shelters</a>
         <a href="volunteers.php">Volunteers</a>
         <a href="users.php">Users</a>

@@ -161,7 +161,7 @@ button.del { background: #dc3545; }
     <nav>
         <a href="dashboard.php">Dashboard</a>
         <a href="requests.php">Requests</a>
-        <a href="animals.php">Animals</a>
+        
         <a href="shelters.php">Shelters</a>
         <a href="volunteers.php" class="active">Volunteers</a>
         <a href="logout.php">Logout</a>

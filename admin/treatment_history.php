@@ -5,9 +5,56 @@ if (!isset($_SESSION["admin_id"])) {
     exit();
 }
 require '../config/db.php';
-require_once __DIR__ . '/../includes/rescue_common.php';   // for findMedia()   // must define $conn (mysqli). Change the path if needed.
+require_once __DIR__ . '/../includes/rescue_common.php';   // for findMedia()
 
-// Change table/column names here to match your database (keep the names after AS).
+/* ---------- Create missing tables ---------- */
+$conn->query("CREATE TABLE IF NOT EXISTS rescued_animals (
+    animal_id INT AUTO_INCREMENT PRIMARY KEY,
+    request_id INT NULL,
+    animal_type VARCHAR(100) NULL
+)");
+
+$conn->query("CREATE TABLE IF NOT EXISTS treatment_history (
+    treatment_id INT AUTO_INCREMENT PRIMARY KEY,
+    animal_id INT NOT NULL,
+    treatment_date DATE NULL,
+    diagnosis TEXT NULL,
+    treatment_given TEXT NULL,
+    veterinarian_name VARCHAR(150) NULL,
+    remarks TEXT NULL
+)");
+
+/* ---------- Add any columns the old treatment table is missing ---------- */
+$needed = [
+    'animal_id'         => 'INT NULL',
+    'treatment_date'    => 'DATE NULL',
+    'diagnosis'         => 'TEXT NULL',
+    'treatment_given'   => 'TEXT NULL',
+    'veterinarian_name' => 'VARCHAR(150) NULL',
+    'remarks'           => 'TEXT NULL'
+];
+foreach ($needed as $column => $columnType) {
+    $conn->query("ALTER TABLE treatment_history ADD COLUMN IF NOT EXISTS `$column` $columnType");
+}
+
+// The ID column may have a different name, so look it up
+$idColumn = 'treatment_id';
+$columns = $conn->query("SHOW COLUMNS FROM treatment_history");
+while ($c = $columns->fetch_assoc()) {
+    if ($c['Key'] === 'PRI') { $idColumn = $c['Field']; }
+}
+
+/* ---------- Add Rescued/Completed requests to the list ---------- */
+$check = $conn->query("SHOW COLUMNS FROM rescue_requests LIKE 'animal_type'");
+$typeColumn = $check->num_rows ? "rr.animal_type" : "'Animal'";
+
+$conn->query("INSERT INTO rescued_animals (request_id, animal_type)
+    SELECT rr.request_id, $typeColumn
+    FROM rescue_requests rr
+    LEFT JOIN rescued_animals a ON a.request_id = rr.request_id
+    WHERE rr.status IN ('Rescued', 'Completed') AND a.animal_id IS NULL");
+
+/* ---------- Load animals and treatments ---------- */
 $only = (int)($_GET['animal_id'] ?? 0);   // 0 shows all animals
 $where = $only ? "WHERE a.animal_id = $only" : "";
 $sql = "SELECT rr.*, a.animal_id, a.animal_type AS type,
@@ -111,7 +158,7 @@ function status($v) {
           <td rowspan="<?= $span ?>">
             <div class="animal">
               <?php
-                $photo = findMedia($info, ['photo', 'photo_path']);
+                $photo = (string)findMedia($info, ['photo', 'photo_path']);
                 if ($photo !== '' && !preg_match('#^https?://#i', $photo)) $photo = '../' . $photo;
               ?>
               <?php if ($photo): ?><a href="request_details.php?id=<?= (int)($info['request_id'] ?? 0) ?>"><img src="<?= e($photo) ?>" alt="Animal <?= e($id) ?>"></a><?php endif; ?>
@@ -128,7 +175,7 @@ function status($v) {
           <?php endif; ?>
 
           <?php if ($r): ?>
-            <td><?= e(date('d M Y', strtotime($r['treatment_date']))) ?></td>
+            <td><?= $r['treatment_date'] ? e(date('d M Y', strtotime($r['treatment_date']))) : '' ?></td>
             <td><?= status($r['diagnosis']) ?></td>
             <td><?= status($r['treatment']) ?></td>
             <td><?= $r['veterinarian'] && $r['veterinarian'] !== 'Not assigned' ? e($r['veterinarian']) : '<span class="muted">Not assigned</span>' ?></td>

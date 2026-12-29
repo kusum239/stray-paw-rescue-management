@@ -109,7 +109,7 @@ session_start();
             <p>Meet the animals we recently rescued and cared for.</p>
         </div>
 
-        <a href="animals.php">View All Stories →</a>
+        
     </div>
 
     <div class="stories-grid">

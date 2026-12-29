@@ -88,7 +88,7 @@ tbody tr:last-child td { border-bottom:none; }
     <div class="nav-links">
         <a href="dashboard.php">Dashboard</a>
         <a href="requests.php">Requests</a>
-        <a href="animals.php">Animals</a>
+        
         <a href="shelters.php">Shelters</a>
         <a href="volunteers.php">Volunteers</a>
         <a href="users.php" class="active">Users</a>

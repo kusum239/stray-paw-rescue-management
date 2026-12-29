@@ -92,7 +92,7 @@ td form { display: inline; }
     <nav>
         <a href="dashboard.php">Dashboard</a>
         <a href="requests.php" class="active">Requests</a>
-        <a href="animals.php">Animals</a>
+        
         <a href="shelters.php">Shelters</a>
         <a href="volunteers.php">Volunteers</a>
         <a href="logout.php">Logout</a>
