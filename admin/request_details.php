@@ -62,36 +62,66 @@ function e($value) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Request Details - Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
-body { background: #f4f7f6; padding: 25px; }
-.nav-bar { display: flex; justify-content: space-between; align-items: center; background: #1b4d3e; padding: 15px 25px; border-radius: 8px; margin-bottom: 25px; color: white; }
-.nav-bar a { color: #cfdfda; text-decoration: none; font-weight: 600; margin-left: 15px; }
-.card { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,.05); max-width: 800px; margin: 0 auto; }
-.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #e1e8e5; padding-bottom: 10px; }
-.row { display: flex; margin-bottom: 15px; color: #2c3e50; }
-.row b { width: 180px; flex-shrink: 0; color: #34495e; }
-.media { max-width: 100%; border-radius: 8px; border: 1px solid #ddd; }
-.back-btn { background: #6c757d; color: white; text-decoration: none; padding: 6px 12px; border-radius: 4px; }
-.update { margin-top: 25px; padding-top: 20px; border-top: 1px solid #e1e8e5; }
-.update h3 { margin-bottom: 18px; color: #1b4d3e; }
-label { display: block; font-weight: 600; margin-bottom: 7px; color: #34495e; }
-select { width: 100%; padding: 11px; border: 1px solid #ccd6d2; border-radius: 6px; background: white; margin-bottom: 18px; }
-.update-btn { background: #1b4d3e; color: white; border: 0; padding: 11px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+body { margin: 0; background: #f4f6f5; font-family: "Segoe UI", Arial, sans-serif; color: #333; }
+.topbar { background: #1b4d3e; padding: 0 40px; min-height: 70px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+.brand { color: #fff; font-weight: 700; font-size: 22px; }
+.topbar nav a { color: #fff; text-decoration: none; padding: 8px 14px; border-radius: 6px; display: inline-block; }
+.topbar nav a.active { background: rgba(255,255,255,.18); text-decoration: underline; }
+.wrap { max-width: 1512px; margin: 30px auto; padding: 0 20px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; margin-bottom: 30px; }
+.box { background: #fff; border-radius: 10px; padding: 22px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.stat { border-top: 5px solid #1b4d3e; font-weight: 700; }
+.stat h2 { margin: 12px 0 0; font-size: 32px; }
+.yellow { border-top-color: #f5b800; } .green { border-top-color: #28a745; } .red { border-top-color: #dc3545; }
+.filter { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 25px; }
+input[type=text], select { padding: 11px 14px; border: 1px solid #ccc; border-radius: 5px; font-size: 15px; }
+.filter button { background: #1b4d3e; padding: 12px 20px; }
+.flash { background: #d4edda; color: #155724; padding: 14px; border-radius: 8px; margin-bottom: 20px; font-weight: 600; }
+.table { overflow-x: auto; }
+h3 { margin: 0 0 20px; color: #1b4d3e; font-size: 24px; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; padding: 16px 12px; background: #f4f6f8; color: #1b4d3e; text-transform: uppercase; font-size: 14px; }
+td { padding: 14px 12px; border-bottom: 1px solid #eef0f2; font-size: 15px; }
+.badge { padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; }
+.badge.active, .badge.approved { background: #d4edda; color: #155724; }
+.badge.pending { background: #fff3cd; color: #7a5c00; }
+.badge.inactive { background: #f8d7da; color: #721c24; }
+button { border: 0; padding: 7px 12px; border-radius: 4px; color: #fff; font-weight: 600; cursor: pointer; background: #28a745; }
+button.off { background: #a87b00; }
+button.del { background: #dc3545; }
+.badge.rescued, .badge.completed { background: #d4edda; color: #155724; }
+.badge.in-progress { background: #cfe2ff; color: #084298; }
+.badge.rejected { background: #f8d7da; color: #721c24; }
+.view { background: #1b4d3e; color: #fff; text-decoration: none; padding: 7px 12px; border-radius: 4px; font-size: 13px; font-weight: 600; }
+td form { display: inline; }
+.card { background: #fff; padding: 25px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.06); max-width: 850px; margin: 30px auto; border-top: 5px solid #1b4d3e; }
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.row { display: flex; margin-bottom: 15px; }
+.row b { width: 180px; flex-shrink: 0; color: #1b4d3e; }
+.media { max-width: 100%; border-radius: 8px; }
+.back-btn { color: #1b4d3e; font-weight: 600; }
+.update { border-top: 1px solid #eee; padding-top: 20px; }
+label { display: block; font-weight: 600; margin-bottom: 7px; }
+.update select { width: 100%; margin-bottom: 18px; }
+.update-btn { background: #1b4d3e; padding: 12px 20px; }
 .error { background: #f8d7da; color: #721c24; padding: 10px; border-radius: 6px; margin-bottom: 15px; }
 </style>
 </head>
 <body>
 
-<div class="nav-bar">
-    <b>🐾 Stray Paw Admin</b>
-    <div>
-        <a href="reports.php">Dashboard</a>
-        <a href="requests.php" style="color:white; text-decoration:underline;">Requests</a>
+<header class="topbar">
+    <div class="brand"><i class="fa-solid fa-paw"></i> Stray Paw Admin</div>
+    <nav>
+        <a href="dashboard.php">Dashboard</a>
+        <a href="requests.php" class="active">Requests</a>
         <a href="animals.php">Animals</a>
-        <a href="../logout.php" style="color:#ff9999;">Logout</a>
-    </div>
-</div>
+        <a href="shelters.php">Shelters</a>
+        <a href="volunteers.php">Volunteers</a>
+        <a href="logout.php">Logout</a>
+    </nav>
+</header>
 
 <div class="card">
     <div class="card-header">
