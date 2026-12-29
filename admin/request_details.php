@@ -1,4 +1,6 @@
 <?php
+
+session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true]);
 session_start();
 require_once __DIR__ . "/../includes/rescue_common.php";
 require_once __DIR__ . "/add_treatment.php";
@@ -11,10 +13,33 @@ if (!isset($_SESSION["admin_id"])) {
 $id = (int) ($_GET["id"] ?? 0);
 $_SESSION["csrf"] ??= bin2hex(random_bytes(32));
 
-// Mark as rescued, then add the treatment record
-if ($_SERVER["REQUEST_METHOD"] === "POST"
-    && hash_equals($_SESSION["csrf"], $_POST["csrf"] ?? "")) {
+$id = (int) ($_GET["id"] ?? $_POST["request_id"] ?? 0);
+$allowed_status = ["Pending", "In Progress", "Rescued", "Completed", "Rejected"];
+$error = "";
 
+// Add the volunteer column to rescue_requests if it is missing
+$check = $conn->query("SHOW COLUMNS FROM rescue_requests LIKE 'assigned_volunteer_id'");
+if ($check->num_rows === 0) {
+    $conn->query("ALTER TABLE rescue_requests ADD COLUMN assigned_volunteer_id INT NULL");
+}
+
+if ($_SERVER["REQUEST_METHOD"] === "POST" && !hash_equals($_SESSION["csrf"], $_POST["csrf"] ?? "")) {
+    $error = "Invalid request token. Please try again.";
+} elseif ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["update_request"])) {
+    $status = trim($_POST["status"] ?? "");
+    $volunteerId = (int) ($_POST["assigned_volunteer_id"] ?? 0) ?: null;
+
+    if ($id > 0 && in_array($status, $allowed_status, true)) {
+        $stmt = $conn->prepare("UPDATE rescue_requests SET status = ?, assigned_volunteer_id = ? WHERE request_id = ?");
+        $stmt->bind_param("sii", $status, $volunteerId, $id);
+        $stmt->execute();
+        $stmt->close();
+        header("Location: request_details.php?id=" . $id);
+        exit();
+    }
+    $error = "Please choose a valid request status.";
+} elseif ($_SERVER["REQUEST_METHOD"] === "POST") {
+    // Mark as rescued, then add the treatment record
     $stmt = $conn->prepare("UPDATE rescue_requests SET status = 'Rescued' WHERE request_id = ?");
     $stmt->bind_param("i", $id);
     $stmt->execute();
@@ -38,6 +63,7 @@ $stmt = $conn->prepare("
 $stmt->bind_param("i", $id);
 $stmt->execute();
 $request = $stmt->get_result()->fetch_assoc();
+$stmt->close();
 
 $treatments = [];
 $animalId = (int) ($request["linked_animal_id"] ?? 0);
@@ -47,6 +73,17 @@ if ($animalId) {
     $stmt->bind_param("i", $animalId);
     $stmt->execute();
     $treatments = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $stmt->close();
+}
+
+$volunteers = [];
+$result = $conn->query("SELECT * FROM volunteers WHERE status IN ('Active', 'Approved')");
+while ($row = $result->fetch_assoc()) {
+    $volunteers[] = [
+        "id"    => $row["volunteer_id"] ?? $row["id"],
+        "name"  => $row["name"] ?? "Volunteer",
+        "email" => $row["email"] ?? ""
+    ];
 }
 
 $type  = $request ? pick($request, ["animal_type"], "Animal") : "";
@@ -64,11 +101,18 @@ $title = $request ? pick($request, ["breed"], $type . " rescue request") : "Requ
         .records table { width: 100%; border-collapse: collapse; }
         .records th, .records td { text-align: left; padding: 10px; border-bottom: 1px solid #e3e6e2; }
         .records th { background: #eef3f0; color: #1f5443; }
+        .request-update { margin: 15px 0; }
+        .request-update label { display: block; margin: 10px 0 5px; }
+        .request-update select { width: 100%; padding: 8px; margin-bottom: 8px; }
+        .error { color: #8b1e2d; margin: 10px 0; }
     </style>
 </head>
 <body>
 <header class="hero"><div class="wrap"><h1><?= e($title) ?></h1></div></header>
 <main>
+    <?php if ($error !== ""): ?>
+        <p class="error"><?= e($error) ?></p>
+    <?php endif; ?>
     <?php if ($request):
         $photo = findMedia($request, ["photo", "photo_path"]);
         $video = findMedia($request, ["video", "video_path"]);
@@ -101,6 +145,27 @@ $title = $request ? pick($request, ["breed"], $type . " rescue request") : "Requ
                 <dt>Reported</dt><dd><?= e($time ? date("F j, Y", $time) : "Not provided") ?></dd>
                 <dt>Description</dt><dd><?= e(pick($request, ["description"])) ?></dd>
             </dl>
+
+            <form method="POST" class="request-update">
+                <input type="hidden" name="csrf" value="<?= e($_SESSION["csrf"]) ?>">
+                <input type="hidden" name="request_id" value="<?= $id ?>">
+                <label for="status">Request status</label>
+                <select name="status" id="status">
+                    <?php foreach ($allowed_status as $status): ?>
+                        <option value="<?= e($status) ?>" <?= (pick($request, ["status"], "Pending") === $status) ? "selected" : "" ?>><?= e($status) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <label for="volunteer">Assign volunteer</label>
+                <select name="assigned_volunteer_id" id="volunteer">
+                    <option value="0">-- No Volunteer Assigned --</option>
+                    <?php foreach ($volunteers as $volunteer): ?>
+                        <option value="<?= e($volunteer["id"]) ?>" <?= ((int) ($request["assigned_volunteer_id"] ?? 0) === (int) $volunteer["id"]) ? "selected" : "" ?>>
+                            <?= e($volunteer["name"]) ?><?= $volunteer["email"] ? " - " . e($volunteer["email"]) : "" ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <button type="submit" name="update_request" class="button">Update request</button>
+            </form>
 
             <?php if (($request["status"] ?? "") !== "Rescued"): ?>
                 <form method="POST" style="margin-bottom:15px;">
