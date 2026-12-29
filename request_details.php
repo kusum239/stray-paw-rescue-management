@@ -24,8 +24,17 @@ if ($result->num_rows === 0) {
 
 $request = $result->fetch_assoc();
 
-?>
+// This user's own report number: 1, 2, 3...
+$stmt = $conn->prepare("
+    SELECT COUNT(*) AS number
+    FROM rescue_requests
+    WHERE user_id = ? AND request_id <= ?
+");
+$stmt->bind_param("ii", $user_id, $request_id);
+$stmt->execute();
+$number = (int) $stmt->get_result()->fetch_assoc()["number"];
 
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -38,6 +47,20 @@ $request = $result->fetch_assoc();
 
     <link rel="stylesheet" href="assets/css/style.css">
 
+    <style>
+        .details-card {
+            background: #ffffff;
+            border: 1px solid #e9e2de;
+            border-radius: 14px;
+            padding: 28px;
+        }
+        .details-card p { margin: 0 0 12px; }
+        .details-card h3 { margin: 24px 0 10px; }
+        .details-card img,
+        .details-card video { width: 100%; max-width: 500px; border-radius: 10px; }
+        .back-link { display: inline-block; margin-top: 18px; color: #0b6b4f; font-weight: 600; }
+    </style>
+
 </head>
 
 <body>
@@ -47,81 +70,47 @@ $request = $result->fetch_assoc();
 <main class="container page-section">
 
     <h1>
-        Rescue Request #RQ-<?= htmlspecialchars($request["request_id"]) ?>
+        Rescue Request #RQ-<?= $number ?>
     </h1>
 
     <br>
 
-    <div class="form-card">
+    <div class="details-card">
 
-        <p>
-            <strong>Animal:</strong>
-            <?= htmlspecialchars($request["animal_type"]) ?>
-        </p>
-
-        <p>
-            <strong>Condition:</strong>
-            <?= htmlspecialchars($request["condition_type"]) ?>
-        </p>
-
-        <p>
-            <strong>Location:</strong>
-            <?= htmlspecialchars($request["location"]) ?>
-        </p>
-
-        <p>
-            <strong>Status:</strong>
-            <?= htmlspecialchars($request["status"]) ?>
-        </p>
-
-        <p>
-            <strong>Emergency:</strong>
-            <?= htmlspecialchars($request["emergency"]) ?>
-        </p>
-
-        <br>
+        <p><strong>Animal:</strong> <?= htmlspecialchars($request["animal_type"] ?? "N/A") ?></p>
+        <p><strong>Condition:</strong> <?= htmlspecialchars($request["condition_type"] ?? "N/A") ?></p>
+        <p><strong>Location:</strong> <?= htmlspecialchars($request["location"] ?? "N/A") ?></p>
+        <p><strong>Status:</strong> <?= htmlspecialchars($request["status"] ?? "Pending") ?></p>
+        <p><strong>Emergency:</strong> <?= htmlspecialchars($request["emergency"] ?? "N/A") ?></p>
 
         <h3>Description</h3>
 
-        <p>
-            <?= nl2br(htmlspecialchars($request["description"])) ?>
-        </p>
-
+        <p><?= nl2br(htmlspecialchars($request["description"] ?? "No description.")) ?></p>
 
         <?php if (!empty($request["photo"])): ?>
-
-            <br>
 
             <h3>Photo</h3>
 
             <img
-                src="/stray_paw/uploads/reports/<?= htmlspecialchars(basename($request["photo"])) ?>"
-                alt="Request Photo"
-                style="max-width:400px; border-radius:10px;">
+                src="/stray_paw/uploads/reports/<?= rawurlencode(basename($request["photo"])) ?>"
+                alt="Request Photo">
 
         <?php endif; ?>
 
-
         <?php if (!empty($request["video"])): ?>
-
-            <br>
 
             <h3>Video</h3>
 
-            <video
-                controls
-                style="max-width:500px; width:100%;">
-
-                <source
-                    src="/stray_paw/uploads/reports/<?= htmlspecialchars(basename($request["video"])) ?>">
-
+            <video controls>
+                <source src="/stray_paw/uploads/reports/<?= rawurlencode(basename($request["video"])) ?>">
                 Your browser does not support the video tag.
-
             </video>
 
         <?php endif; ?>
 
     </div>
+
+    <a href="dashboard.php" class="back-link">&larr; Back to Dashboard</a>
 
 </main>
 

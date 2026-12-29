@@ -1,58 +1,136 @@
 <?php
-require_once '../config/db.php';
+session_start();
+// Keep your existing admin login check here.
+require '../config/db.php';   // must define $conn (mysqli). Change the path if needed.
 
-$animal_id = isset($_GET['animal_id']) ? intval($_GET['animal_id']) : 0;
-$message = "";
+// Change table/column names here to match your database (keep the names after AS).
+$sql = "SELECT a.id AS animal_id, a.animal_type AS type, a.location, a.image,
+               t.id AS record_id, t.treatment_date, t.diagnosis,
+               t.treatment, t.veterinarian, t.remarks
+        FROM rescued_animals a
+        LEFT JOIN treatment_history t ON t.animal_id = a.id
+        ORDER BY a.id DESC, t.treatment_date DESC, t.id DESC";
+$result = $conn->query($sql);
+if (!$result) { die('Query failed: ' . htmlspecialchars($conn->error)); }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $selected_animal_id = intval($_POST['animal_id']);
-    $treatment_date = mysqli_real_escape_string($conn, $_POST['treatment_date']);
-    $diagnosis = mysqli_real_escape_string($conn, $_POST['diagnosis']);
-    $treatment = mysqli_real_escape_string($conn, $_POST['treatment']);
-    $medication = mysqli_real_escape_string($conn, $_POST['medication']);
-    $veterinarian = mysqli_real_escape_string($conn, $_POST['veterinarian']);
-    $notes = mysqli_real_escape_string($conn, $_POST['notes']);
-
-    $sql = "INSERT INTO treatment_history (animal_id, treatment_date, diagnosis, treatment, medication, veterinarian, notes) 
-            VALUES ('$selected_animal_id', '$treatment_date', '$diagnosis', '$treatment', '$medication', '$veterinarian', '$notes')";
-
-    if (mysqli_query($conn, $sql)) {
-        header("Location: treatment_history.php?animal_id=" . $selected_animal_id);
-        exit();
-    } else {
-        $message = "Error: " . mysqli_error($conn);
-    }
+$animals = [];
+$total = 0;
+while ($row = $result->fetch_assoc()) {
+    $id = $row['animal_id'];
+    if (!isset($animals[$id])) { $animals[$id] = ['info' => $row, 'records' => []]; }
+    if ($row['record_id']) { $animals[$id]['records'][] = $row; $total++; }
 }
 
-$animals_result = mysqli_query($conn, "SELECT id, name FROM animals");
+function e($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
+
+function status($v) {
+    return ($v === null || $v === '' || strcasecmp($v, 'Pending') === 0)
+        ? '<span class="pending">Pending</span>' : e($v);
+}
 ?>
-
 <!DOCTYPE html>
-<html>
-<head><title>Add Treatment</title></head>
-<body style="font-family: Arial; padding: 20px;">
-<h2>Add Medical Record</h2>
-<?php if ($message) echo "<p style='color:red;'>$message</p>"; ?>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treatment History | Stray Paw Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; background: #f8f7f3; color: #24302b; }
+  nav { background: #1f5443; padding: 22px 48px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; }
+  nav a { color: #fff; text-decoration: none; margin-left: 24px; }
+  nav .brand { font-size: 24px; font-weight: 700; margin: 0; }
+  nav .logout { color: #ff9b93; }
+  main { max-width: 1400px; margin: 28px auto; padding: 0 24px; }
+  .head { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  h1 { color: #1f5443; font-size: 28px; }
+  .summary { color: #66716c; margin-top: 4px; }
+  .btn { display: inline-block; padding: 10px 16px; border-radius: 6px; background: #1f5443; color: #fff; text-decoration: none; font-size: 14px; white-space: nowrap; }
+  .btn:hover { background: #173f32; }
+  .btn.back { background: #fff; color: #1f5443; border: 1px solid #1f5443; }
+  .btn:focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+  .table-wrap { background: #fff; border: 1px solid #e3e6e2; border-radius: 10px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th { background: #eef3f0; color: #1f5443; text-align: left; padding: 14px 16px; }
+  td { padding: 14px 16px; border-top: 1px solid #e9ece9; vertical-align: middle; }
+  tbody tr:hover { background: #fafcfb; }
+  .animal { display: flex; align-items: center; gap: 14px; min-width: 190px; }
+  .animal img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; }
+  .animal small { display: block; color: #75807a; margin-top: 3px; }
+  .pending { background: #fff3d6; color: #805500; padding: 4px 10px; border-radius: 20px; font-size: 13px; }
+  .muted { color: #75807a; }
+</style>
+</head>
+<body>
+<nav>
+  <a class="brand" href="dashboard.php"><i class="fa-solid fa-paw"></i> Stray Paw Admin</a>
+  <div>
+    <a href="dashboard.php">Dashboard</a>
+    <a href="requests.php">Requests</a>
+    <a href="volunteers.php">Volunteers</a>
+    <a class="logout" href="logout.php">Logout</a>
+  </div>
+</nav>
 
-<form method="POST" action="add_treatment.php" style="max-width: 400px;">
-    <p>Select Animal:<br>
-    <select name="animal_id" required style="width:100%; padding:8px;">
-        <option value="">-- Choose Animal --</option>
-        <?php while ($a = mysqli_fetch_assoc($animals_result)): ?>
-            <option value="<?php echo $a['id']; ?>" <?php echo ($a['id'] == $animal_id) ? 'selected' : ''; ?>>
-                <?php echo htmlspecialchars($a['name']); ?>
-            </option>
-        <?php endwhile; ?>
-    </select></p>
+<main>
+  <div class="head">
+    <div>
+      <h1><i class="fa-solid fa-stethoscope"></i> Treatment History</h1>
+      <p class="summary"><?= count($animals) ?> rescued animals, <?= $total ?> treatment records</p>
+    </div>
+    <a class="btn back" href="dashboard.php">&larr; Back</a>
+  </div>
 
-    <p>Date:<br><input type="date" name="treatment_date" value="<?php echo date('Y-m-d'); ?>" required style="width:100%; padding:8px;"></p>
-    <p>Diagnosis:<br><input type="text" name="diagnosis" placeholder="e.g. Fever" required style="width:100%; padding:8px;"></p>
-    <p>Treatment:<br><input type="text" name="treatment" placeholder="e.g. Vaccination" required style="width:100%; padding:8px;"></p>
-    <p>Medication:<br><input type="text" name="medication" placeholder="e.g. Antibiotics" style="width:100%; padding:8px;"></p>
-    <p>Vet Name:<br><input type="text" name="veterinarian" placeholder="e.g. Dr. John" style="width:100%; padding:8px;"></p>
-    <p>Notes:<br><textarea name="notes" style="width:100%; padding:8px;"></textarea></p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Animal</th><th>Date</th><th>Diagnosis</th><th>Treatment given</th><th>Veterinarian</th><th>Remarks</th><th>Edit</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+      <?php if (!$animals): ?>
+        <tr><td colspan="8" class="muted">No rescued animals yet.</td></tr>
+      <?php endif; ?>
 
-    <button type="submit" style="background:green; color:white; padding:10px 15px; border:none; cursor:pointer;">Save Record</button>
-</form>
+      <?php foreach ($animals as $id => $animal):
+          $info = $animal['info'];
+          $records = $animal['records'] ?: [null];
+          foreach ($records as $i => $r): ?>
+        <tr>
+          <?php if ($i === 0): $span = count($records); ?>
+          <td rowspan="<?= $span ?>">
+            <div class="animal">
+              <!-- Change the image folder if yours is different -->
+              <img src="../uploads/<?= e($info['image']) ?>" alt="Photo of animal <?= e($id) ?>">
+              <div>
+                <strong><?= e($info['type']) ?> #<?= e($id) ?></strong>
+                <small><i class="fa-solid fa-location-dot"></i> <?= e($info['location']) ?></small>
+              </div>
+            </div>
+          </td>
+          <?php endif; ?>
+
+          <?php if ($r): ?>
+            <td><?= e(date('d M Y', strtotime($r['treatment_date']))) ?></td>
+            <td><?= status($r['diagnosis']) ?></td>
+            <td><?= status($r['treatment']) ?></td>
+            <td><?= $r['veterinarian'] && $r['veterinarian'] !== 'Not assigned' ? e($r['veterinarian']) : '<span class="muted">Not assigned</span>' ?></td>
+            <td><?= e($r['remarks']) ?></td>
+            <td><a class="btn back" href="edit_treatment.php?id=<?= (int)$r['record_id'] ?>"><i class="fa-solid fa-pen"></i> Edit</a></td>
+          <?php else: ?>
+            <td colspan="6" class="muted">No treatment recorded yet.</td>
+          <?php endif; ?>
+
+          <?php if ($i === 0): ?>
+          <td rowspan="<?= $span ?>">
+            <a class="btn" href="add_treatment.php?animal_id=<?= urlencode($id) ?>"><i class="fa-solid fa-plus"></i> Add Treatment</a>
+          </td>
+          <?php endif; ?>
+        </tr>
+      <?php endforeach; endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</main>
 </body>
 </html>

@@ -175,7 +175,7 @@ CREATE TABLE IF NOT EXISTS rescue_requests (
 /* RESCUED ANIMAL */
 
 $conn->query("
-CREATE TABLE IF NOT EXISTS rescued_animal (
+CREATE TABLE IF NOT EXISTS rescued_animals (
 
     animal_id INT AUTO_INCREMENT PRIMARY KEY,
 
@@ -249,7 +249,7 @@ CREATE TABLE IF NOT EXISTS treatment_history (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (animal_id)
-        REFERENCES rescued_animal(animal_id)
+        REFERENCES rescued_animals(animal_id)
         ON DELETE CASCADE,
 
     FOREIGN KEY (admin_id)
@@ -306,7 +306,7 @@ CREATE TABLE IF NOT EXISTS animal_shelter (
     ) DEFAULT 'Active',
 
     FOREIGN KEY (animal_id)
-        REFERENCES rescued_animal(animal_id)
+        REFERENCES rescued_animals(animal_id)
         ON DELETE CASCADE,
 
     FOREIGN KEY (shelter_id)
